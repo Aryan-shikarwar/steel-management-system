@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgPipes" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#101C2C"/>
+      <stop offset="50%" stop-color="#18273D"/>
+      <stop offset="100%" stop-color="#0E1724"/>
+    </linearGradient>
+    <linearGradient id="metalHollow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#3A4659"/>
+      <stop offset="25%" stop-color="#7B8DA3"/>
+      <stop offset="50%" stop-color="#A5B7CC"/>
+      <stop offset="75%" stop-color="#55657A"/>
+      <stop offset="100%" stop-color="#2D3748"/>
+    </linearGradient>
+    <linearGradient id="innerPipe" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0B131E"/>
+      <stop offset="100%" stop-color="#1C2738"/>
+    </linearGradient>
+    <linearGradient id="yellowAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#F5B82E"/>
+      <stop offset="100%" stop-color="#E5A91E"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="600" fill="url(#bgPipes)"/>
+  
+  <!-- Subtle Blueprint Grid -->
+  <g opacity="0.12" stroke="#FFFFFF" stroke-width="1">
+    <line x1="0" y1="100" x2="800" y2="100"/>
+    <line x1="0" y1="200" x2="800" y2="200"/>
+    <line x1="0" y1="300" x2="800" y2="300"/>
+    <line x1="0" y1="400" x2="800" y2="400"/>
+    <line x1="0" y1="500" x2="800" y2="500"/>
+    <line x1="100" y1="0" x2="100" y2="600"/>
+    <line x1="200" y1="0" x2="200" y2="600"/>
+    <line x1="300" y1="0" x2="300" y2="600"/>
+    <line x1="400" y1="0" x2="400" y2="600"/>
+    <line x1="500" y1="0" x2="500" y2="600"/>
+    <line x1="600" y1="0" x2="600" y2="600"/>
+    <line x1="700" y1="0" x2="700" y2="600"/>
+  </g>
+
+  <!-- Circular Hollow Steel Pipes Cluster (Isometric / Perspective) -->
+  <!-- Pipe 1 -->
+  <g transform="translate(180, 240)">
+    <!-- Main Cylinder Body -->
+    <path d="M 0,0 L 440,-130 L 440,-30 L 0,100 Z" fill="url(#metalHollow)"/>
+    <!-- Highlight Reflection -->
+    <path d="M 0,25 L 440,-105 L 440,-95 L 0,35 Z" fill="#FFFFFF" opacity="0.35"/>
+    <!-- Outer Rim Front -->
+    <ellipse cx="0" cy="50" rx="45" ry="50" fill="#4A586E" stroke="#7B8DA3" stroke-width="4"/>
+    <!-- Inner Hollow -->
+    <ellipse cx="0" cy="50" rx="36" ry="40" fill="url(#innerPipe)" stroke="#222B38" stroke-width="3"/>
+  </g>
+
+  <!-- Pipe 2 (Stacked behind) -->
+  <g transform="translate(260, 290)">
+    <path d="M 0,0 L 440,-130 L 440,-30 L 0,100 Z" fill="url(#metalHollow)"/>
+    <path d="M 0,25 L 440,-105 L 440,-95 L 0,35 Z" fill="#FFFFFF" opacity="0.35"/>
+    <ellipse cx="0" cy="50" rx="45" ry="50" fill="#4A586E" stroke="#7B8DA3" stroke-width="4"/>
+    <ellipse cx="0" cy="50" rx="36" ry="40" fill="url(#innerPipe)" stroke="#222B38" stroke-width="3"/>
+  </g>
+
+  <!-- Square Hollow Pipe (SHS) in foreground -->
+  <g transform="translate(100, 360)">
+    <!-- Top Face -->
+    <polygon points="0,-40 380,-150 480,-120 100,-10" fill="#6B7B91"/>
+    <!-- Front Face (Outer square cross-section) -->
+    <polygon points="0,-40 100,-10 100,90 0,60" fill="#3D4A5C" stroke="#7B8DA3" stroke-width="3"/>
+    <!-- Inner Hollow Square -->
+    <polygon points="15,-25 85,-2 85,75 15,48" fill="url(#innerPipe)" stroke="#222B38" stroke-width="3"/>
+    <!-- Side Extrusion Face -->
+    <polygon points="100,-10 480,-120 480,-20 100,90" fill="url(#metalHollow)"/>
+    <!-- Highlight Line -->
+    <line x1="100" y1="-10" x2="480" y2="-120" stroke="#FFFFFF" stroke-width="2" opacity="0.6"/>
+  </g>
+
+  <!-- Technical Spec Callout -->
+  <g transform="translate(40, 60)">
+    <rect x="0" y="0" width="220" height="42" rx="3" fill="#18273D" stroke="#F5B82E" stroke-width="1.5"/>
+    <circle cx="20" cy="21" r="5" fill="#F5B82E"/>
+    <text x="35" y="26" font-family="monospace, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">CR/HR HOLLOW PIPES</text>
+  </g>
+  <g transform="translate(600, 520)">
+    <text x="0" y="0" font-family="monospace, sans-serif" font-size="12" fill="#8492A6">IS 1239 / IS 4923</text>
+    <text x="0" y="20" font-family="monospace, sans-serif" font-size="12" font-weight="bold" fill="#F5B82E">CIRCULAR &amp; SQUARE RHS/SHS</text>
+  </g>
+</svg>
+

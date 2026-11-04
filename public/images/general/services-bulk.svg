@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="svcBulkBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#101C2C"/>
+      <stop offset="60%" stop-color="#18273D"/>
+      <stop offset="100%" stop-color="#0E1724"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#svcBulkBg)"/>
+
+  <!-- Heavy Infrastructure Project Supply / Crane Slings with Structural Beams -->
+  <g transform="translate(140, 160)">
+    <!-- Crane Hook & Steel Slings -->
+    <polygon points="260,0 300,0 290,30 270,30" fill="#F5B82E"/>
+    <line x1="280" y1="30" x2="160" y2="120" stroke="#CAD7E6" stroke-width="2.5"/>
+    <line x1="280" y1="30" x2="400" y2="120" stroke="#CAD7E6" stroke-width="2.5"/>
+
+    <!-- Suspended Heavy ISMB Beams -->
+    <g transform="translate(40, 120)">
+      <polygon points="0,20 460,-60 480,-45 20,35" fill="#8EA1B8"/>
+      <polygon points="0,35 460,-45 480,-30 20,50" fill="#67788F"/>
+      <polygon points="0,50 460,-30 480,-15 20,65" fill="#4B586B"/>
+    </g>
+
+    <!-- Civil Building Truss Silhouette in Background -->
+    <g stroke="#263445" stroke-width="2" opacity="0.7">
+      <line x1="40" y1="260" x2="520" y2="260"/>
+      <line x1="40" y1="260" x2="280" y2="180"/>
+      <line x1="520" y1="260" x2="280" y2="180"/>
+      <line x1="160" y1="260" x2="280" y2="180"/>
+      <line x1="400" y1="260" x2="280" y2="180"/>
+    </g>
+  </g>
+
+  <g transform="translate(40, 40)">
+    <rect x="0" y="0" width="220" height="36" rx="3" fill="#18273D" stroke="#F5B82E" stroke-width="1.5"/>
+    <text x="20" y="23" font-family="monospace, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF">BULK PROJECT SUPPLY</text>
+  </g>
+</svg>
+

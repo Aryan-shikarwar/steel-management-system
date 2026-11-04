@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="svcWholesaleBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#101C2C"/>
+      <stop offset="60%" stop-color="#18273D"/>
+      <stop offset="100%" stop-color="#0E1724"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="500" fill="url(#svcWholesaleBg)"/>
+
+  <!-- Commercial Bundles and Truck Flatbed Outline -->
+  <g transform="translate(100, 220)">
+    <!-- Flatbed Trailer Base -->
+    <polygon points="40,140 500,40 540,60 80,160" fill="#252B33" stroke="#F5B82E" stroke-width="2"/>
+    <circle cx="120" cy="180" r="24" fill="#0B131E" stroke="#5F7085" stroke-width="4"/>
+    <circle cx="180" cy="170" r="24" fill="#0B131E" stroke="#5F7085" stroke-width="4"/>
+    <circle cx="440" cy="100" r="24" fill="#0B131E" stroke="#5F7085" stroke-width="4"/>
+    <circle cx="500" cy="90" r="24" fill="#0B131E" stroke="#5F7085" stroke-width="4"/>
+
+    <!-- Bound Steel Bundles with Yellow Steel Straps -->
+    <g transform="translate(100, 20)">
+      <polygon points="0,40 340,-40 370,-30 30,50" fill="#75869C"/>
+      <polygon points="0,20 340,-60 370,-50 30,30" fill="#8EA1B8"/>
+      <polygon points="0,0 340,-80 370,-70 30,10" fill="#A7B9CC"/>
+      
+      <!-- Steel Binding Straps in Yellow -->
+      <line x1="60" y1="26" x2="90" y2="36" stroke="#F5B82E" stroke-width="4"/>
+      <line x1="200" y1="-8" x2="230" y2="2" stroke="#F5B82E" stroke-width="4"/>
+    </g>
+  </g>
+
+  <g transform="translate(40, 40)">
+    <rect x="0" y="0" width="240" height="36" rx="3" fill="#18273D" stroke="#F5B82E" stroke-width="1.5"/>
+    <text x="20" y="23" font-family="monospace, sans-serif" font-size="13" font-weight="bold" fill="#FFFFFF">WHOLESALE DISTRIBUTION</text>
+  </g>
+</svg>
+

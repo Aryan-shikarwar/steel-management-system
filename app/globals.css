@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: #FFFFFF;
+    --foreground: #101C2C;
+    --navy: #101C2C;
+    --graphite: #252B33;
+    --industrial-yellow: #F5B82E;
+    --off-white: #F5F5F0;
+  }
+
+  * {
+    border-color: #E2E8F0;
+  }
+
+  body {
+    color: #101C2C;
+    background-color: #FFFFFF;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: #F5B82E;
+    color: #101C2C;
+  }
+}
+
+/* Custom industrial utilities */
+.bg-grid-pattern {
+  background-size: 32px 32px;
+  background-image: 
+    linear-gradient(to right, rgba(37, 43, 51, 0.05) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(37, 43, 51, 0.05) 1px, transparent 1px);
+}
+
+.bg-grid-pattern-dark {
+  background-size: 40px 40px;
+  background-image: 
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+}
+
+/* Subtle industrial steel grain effect */
+.steel-gradient {
+  background: linear-gradient(135deg, #101C2C 0%, #18273D 50%, #252B33 100%);
+}
+
+.steel-accent-gradient {
+  background: linear-gradient(135deg, #F5B82E 0%, #E5A91E 100%);
+}
+

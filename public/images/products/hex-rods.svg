@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgHex" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#101C2C"/>
+      <stop offset="50%" stop-color="#18273D"/>
+      <stop offset="100%" stop-color="#0E1724"/>
+    </linearGradient>
+    <linearGradient id="hexBright1" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#8FA2B8"/>
+      <stop offset="50%" stop-color="#CAD7E6"/>
+      <stop offset="100%" stop-color="#8FA2B8"/>
+    </linearGradient>
+    <linearGradient id="hexBright2" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#4B586B"/>
+      <stop offset="100%" stop-color="#2D3748"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bgHex)"/>
+  
+  <g opacity="0.1" stroke="#FFFFFF" stroke-width="1">
+    <line x1="0" y1="200" x2="800" y2="200"/>
+    <line x1="0" y1="400" x2="800" y2="400"/>
+    <line x1="200" y1="0" x2="200" y2="600"/>
+    <line x1="400" y1="0" x2="400" y2="600"/>
+    <line x1="600" y1="0" x2="600" y2="600"/>
+  </g>
+
+  <!-- 3-Hexagonal Bar Precision Bundle -->
+  <!-- Back Rod -->
+  <g transform="translate(260, 200)">
+    <polygon points="0,0 450,-130 500,-115 50,15" fill="url(#hexBright1)"/>
+    <polygon points="50,15 500,-115 500,-75 50,55" fill="url(#hexBright2)"/>
+  </g>
+
+  <!-- Middle Rod -->
+  <g transform="translate(200, 260)">
+    <polygon points="0,0 450,-130 500,-115 50,15" fill="url(#hexBright1)"/>
+    <polygon points="50,15 500,-115 500,-75 50,55" fill="url(#hexBright2)"/>
+  </g>
+
+  <!-- Primary Foreground Hexagonal Rod -->
+  <g transform="translate(130, 320)">
+    <!-- Top Slanted Face Extrusion -->
+    <polygon points="-25,-43 425,-173 475,-158 25,-28" fill="#B0C1D4"/>
+    <!-- Top Horizontal Face Extrusion -->
+    <polygon points="25,-28 475,-158 525,-143 50,0" fill="url(#hexBright1)"/>
+    <!-- Lower Vertical Face Extrusion -->
+    <polygon points="50,0 525,-143 525,-103 25,40" fill="url(#hexBright2)"/>
+    
+    <!-- 6-Sided Hexagon Cross-Section (Front Face) -->
+    <polygon points="
+      -25,-43 25,-43 50,0 25,43 -25,43 -50,0
+    " fill="#67778F" stroke="#CAD7E6" stroke-width="2.5"/>
+
+    <!-- Sharp Bright Steel Edge Highlights -->
+    <line x1="-25" y1="-43" x2="425" y2="-173" stroke="#FFFFFF" stroke-width="2.5" opacity="0.9"/>
+    <line x1="25" y1="-43" x2="475" y2="-158" stroke="#FFFFFF" stroke-width="2" opacity="0.7"/>
+    <line x1="50" y1="0" x2="525" y2="-143" stroke="#FFFFFF" stroke-width="2.5" opacity="0.95"/>
+  </g>
+
+  <g transform="translate(40, 50)">
+    <rect x="0" y="0" width="220" height="42" rx="3" fill="#18273D" stroke="#F5B82E" stroke-width="1.5"/>
+    <circle cx="20" cy="21" r="5" fill="#F5B82E"/>
+    <text x="35" y="26" font-family="monospace, sans-serif" font-size="14" font-weight="bold" fill="#FFFFFF">HEXAGON RODS</text>
+  </g>
+  <g transform="translate(560, 520)">
+    <text x="0" y="0" font-family="monospace, sans-serif" font-size="12" fill="#8492A6">EN 1A / BRIGHT DRAWN</text>
+    <text x="0" y="20" font-family="monospace, sans-serif" font-size="12" font-weight="bold" fill="#F5B82E">A/F 10MM TO 65MM</text>
+  </g>
+</svg>
+
