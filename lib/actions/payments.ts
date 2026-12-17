@@ -284,10 +284,10 @@ export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
     const sampleItems: OutstandingInvoiceItem[] = [
       {
         id: "inv-2026-001",
-        invoice_number: "SJ-INV-2026-001",
+        invoice_number: "INV-2026-001",
         customer_id: "c0000000-0000-0000-0000-000000000001",
-        customer_name: "Ramesh Kumar (Gowda Fabricators)",
-        customer_phone: "+91 98450 12345",
+        customer_name: "Vikram Sharma (Alpha Fabricators)",
+        customer_phone: "+91 90000 12345",
         issue_date: "2026-10-01",
         due_date: "2026-10-15",
         status: "issued",
@@ -302,10 +302,10 @@ export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
       },
       {
         id: "inv-2026-004",
-        invoice_number: "SJ-INV-2026-004",
+        invoice_number: "INV-2026-004",
         customer_id: "c0000000-0000-0000-0000-000000000004",
-        customer_name: "Chandrashekar (Peenya Works)",
-        customer_phone: "+91 98451 98765",
+        customer_name: "Kiran Verma (Precision Engineering)",
+        customer_phone: "+91 90000 98765",
         issue_date: "2026-09-10",
         due_date: "2026-09-25",
         status: "partially_paid",

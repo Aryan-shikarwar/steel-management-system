@@ -254,14 +254,14 @@ export default function CustomersPage() {
             <Input
               label="Contact / Representative Name"
               required
-              placeholder="e.g. Ramesh Gowda"
+              placeholder="e.g. Vikram Sharma"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
 
             <Input
               label="Firm / Trade Company Name"
-              placeholder="e.g. Gowda Steel Fabricators"
+              placeholder="e.g. Alpha Steel Fabricators"
               value={formData.companyName}
               onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
             />
@@ -288,14 +288,14 @@ export default function CustomersPage() {
             <Input
               label="Primary Phone Number"
               required
-              placeholder="e.g. 98450 12345"
+              placeholder="e.g. 90000 12345"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
             />
 
             <Input
               label="WhatsApp Number (Optional)"
-              placeholder="e.g. 98450 12345"
+              placeholder="e.g. 90000 12345"
               value={formData.whatsapp}
               onChange={(e) => setFormData({ ...formData, whatsapp: e.target.value })}
             />
@@ -320,7 +320,7 @@ export default function CustomersPage() {
 
           <Input
             label="Billing / Depot Address"
-            placeholder="e.g. Plot 42, Laggere Industrial Main Road, Bengaluru 560058"
+            placeholder="e.g. Plot 42, Industrial Estate, Sector 4"
             value={formData.billingAddress}
             onChange={(e) => setFormData({ ...formData, billingAddress: e.target.value })}
           />

@@ -11,7 +11,7 @@ export function TopBar() {
         <div className="flex items-center space-x-6">
           <div className="flex items-center space-x-1.5">
             <MapPin className="w-3.5 h-3.5 text-steel-yellow" />
-            <span>Laggere, Outer Ring Road, Bengaluru</span>
+            <span>{siteConfig.businessDetails.location}</span>
           </div>
           <div className="flex items-center space-x-1.5">
             <Clock className="w-3.5 h-3.5 text-steel-yellow" />

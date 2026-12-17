@@ -135,7 +135,7 @@ export default function AdminInventoryPage() {
         <div>
           <div className="flex items-center gap-2">
             <span className="text-[11px] font-bold uppercase tracking-widest text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-              Sri Jenukal Steel ERP
+              SteelCore Inventory ERP
             </span>
             <span className="text-[11px] font-medium text-slate-500">
               Yard Inventory &amp; Stock Ledger

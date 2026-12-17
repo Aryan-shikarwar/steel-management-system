@@ -13,7 +13,7 @@ export function ServicesSection() {
         "Flexible piece-rate purchasing for individual homeowners, local gate fabricators, electricians, and interior metalworkers.",
       features: [
         "Single-piece to small bundle availability",
-        "Direct vehicle loading at Laggere yard",
+        "Direct vehicle loading at central yard",
         "Standard length selection (6m)",
         "Counter quote and immediate bill settlement",
       ],
@@ -24,7 +24,7 @@ export function ServicesSection() {
       title: "Wholesale Steel Distribution",
       badge: "Commercial Trade",
       description:
-        "Competitive wholesale rates for hardware stockists, regional retailers, and sub-dealers across Bengaluru and surrounding districts.",
+        "Competitive wholesale rates for hardware stockists, regional retailers, and sub-dealers across industrial corridors and districts.",
       features: [
         "Tiered wholesale quantity pricing",
         "Assorted bundle consignments",

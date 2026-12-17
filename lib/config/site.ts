@@ -1,72 +1,66 @@
 /**
- * Centralized site configuration for Sri Jenukal Steel & Hardware.
- * Keep all contact information, working hours, and location data in one place.
- * 
- * IMPORTANT:
- * Business contact information, exact coordinates, and registration credentials below
- * are configurable placeholders pending client verification and official onboarding.
+ * Centralized site configuration for SteelCore Industrial ERP.
+ * Configurable template designed for steel suppliers, stockholders, and trading enterprises.
  */
 
 export const siteConfig = {
-  name: "Sri Jenukal Steel & Hardware",
-  shortName: "Sri Jenukal",
+  name: "SteelCore Industrial Systems",
+  shortName: "SteelCore",
+  initials: "SC",
   tagline: "Steel That Builds Stronger Foundations.",
   description:
-    "Your trusted destination for quality steel products, structural sections, pipes, sheets, and industrial hardware solutions in Laggere, Bengaluru.",
-  url: "https://srijenukalsteel.com", // Configurable domain placeholder
+    "End-to-end steel trading, structural inventory management, multi-warehouse dispatch, and GST billing platform for steel distributors and hardware suppliers.",
+  url: "https://steelcore-erp.example.com",
 
   contact: {
-    // Business locality in Laggere, Bengaluru
     address: {
-      line1: "Near Outer Ring Road, Laggere",
-      city: "Bengaluru",
-      state: "Karnataka",
-      postalCode: "560058",
+      line1: "Plot 14, Industrial Estate, Sector 4",
+      city: "Metro Industrial Hub",
+      state: "State / Region",
+      postalCode: "400001",
       country: "India",
-      display: "Laggere, Outer Ring Road, Bengaluru, Karnataka 560058",
+      display: "Plot 14, Industrial Estate, Sector 4, Metro Logistics Zone 400001",
       isVerified: false,
-      verificationNote: "Locality reference — exact street number and building landmark to be confirmed by client",
+      verificationNote: "Configurable enterprise yard address template — customizable per business in Admin Settings",
     },
-    // Configurable contact numbers
     phone: {
-      primary: "+91 98450 00000",
-      display: "+91 98450 00000",
-      link: "tel:+919845000000",
+      primary: "+91 90000 00000",
+      display: "+91 90000 00000",
+      link: "tel:+919000000000",
       isVerified: false,
-      note: "Client placeholder number — will connect to verified sales line upon handover",
+      note: "Configurable sales hotline template",
     },
     whatsapp: {
-      number: "919845000000", // E.164 format without '+'
-      display: "+91 98450 00000",
-      link: "https://wa.me/919845000000",
+      number: "919000000000", // E.164 format without '+'
+      display: "+91 90000 00000",
+      link: "https://wa.me/919000000000",
       isVerified: false,
-      note: "WhatsApp order desk placeholder",
+      note: "Configurable WhatsApp Business order desk",
     },
     email: {
-      primary: "info@srijenukalsteel.com",
-      sales: "sales@srijenukalsteel.com",
+      primary: "info@steelcore-erp.com",
+      sales: "sales@steelcore-erp.com",
       isVerified: false,
     },
     timings: {
-      weekdays: "Monday – Saturday: 8:30 AM – 8:00 PM (Configurable)",
-      sunday: "Sunday: 9:00 AM – 1:30 PM (Configurable)",
+      weekdays: "Monday – Saturday: 8:30 AM – 8:00 PM",
+      sunday: "Sunday: 9:00 AM – 1:30 PM",
       isVerified: false,
-      note: "Operating schedule placeholder — pending client schedule confirmation",
+      note: "Standard commercial depot schedule",
     },
-    // Standard Google Maps search embed for Laggere, Bengaluru
     googleMaps: {
-      destinationQuery: "Laggere, Bengaluru, Karnataka, India",
-      embedUrl: "https://maps.google.com/maps?q=Laggere,+Bengaluru,+Karnataka,+India&t=&z=14&ie=UTF8&iwloc=&output=embed",
+      destinationQuery: "Industrial Estate, Steel Market",
+      embedUrl: "https://maps.google.com/maps?q=Industrial+Area,+Steel+Market&t=&z=13&ie=UTF8&iwloc=&output=embed",
       isVerifiedLocality: true,
       isExactPinVerified: false,
-      disclaimer: "Map displays Laggere commercial zone. Exact shop coordinate pin will be configured upon physical yard verification.",
+      disclaimer: "Displays default industrial zone map. Update your exact depot coordinates in Admin Settings.",
     },
   },
 
   businessDetails: {
-    natureOfBusiness: "Retailer, Wholesaler & Project Supplier of Iron, Steel & Hardware Materials",
-    location: "Laggere, Outer Ring Road, Bengaluru, Karnataka",
-    phaseNotice: "Phase 1.1 Design Refinement — Frontend and design foundation. ERP and database persistence scheduled for Phase 2.",
+    natureOfBusiness: "Retailer, Wholesaler & Project Supplier of Structural Steel & Industrial Hardware",
+    location: "Industrial Estate, Sector 4",
+    phaseNotice: "Full-Stack Steel Management & Multi-Warehouse ERP Platform.",
   },
 
   navigation: [

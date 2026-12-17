@@ -14,7 +14,7 @@ export function WhatsAppFloat() {
         href={whatsappUrl}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Direct WhatsApp inquiry with Sri Jenukal Steel & Hardware"
+        aria-label={`Direct WhatsApp inquiry with ${siteConfig.name}`}
         className="group flex items-center bg-[#25D366] text-white p-3.5 rounded-full shadow-2xl hover:scale-105 transition-all duration-200 border-2 border-white/80 focus:outline-none focus:ring-4 focus:ring-green-400"
       >
         <MessageSquare className="w-6 h-6 fill-current" />

@@ -30,14 +30,14 @@ export function Navbar() {
               onClick={closeMobile}
             >
               <div className="w-11 h-11 bg-steel-yellow rounded flex items-center justify-center font-black text-steel-navy text-xl shadow-md group-hover:scale-105 transition-transform">
-                <span className="tracking-tighter">SJ</span>
+                <span className="tracking-tighter">{siteConfig.initials}</span>
               </div>
               <div className="flex flex-col">
                 <span className="text-xl font-extrabold tracking-tight text-white uppercase font-sans">
-                  Sri Jenukal
+                  {siteConfig.shortName}
                 </span>
                 <span className="text-[11px] font-semibold tracking-widest text-slate-300 uppercase">
-                  Steel & Hardware • Bengaluru
+                  Steel &amp; Hardware Management
                 </span>
               </div>
             </Link>
@@ -140,7 +140,7 @@ export function Navbar() {
               </Button>
 
               <div className="text-xs text-slate-400 px-2 pt-2 flex flex-col gap-1">
-                <span>📍 Laggere, Bengaluru, Karnataka</span>
+                <span>📍 {siteConfig.contact.address.line1}</span>
                 <a
                   href={siteConfig.contact.phone.link}
                   className="text-steel-yellow font-bold"
@@ -158,7 +158,7 @@ export function Navbar() {
         isOpen={quoteModalOpen}
         onClose={() => setQuoteModalOpen(false)}
         title="Request a Material Quotation"
-        subtitle="Specify product sizes, quantities, and delivery requirements for Sri Jenukal Steel & Hardware."
+        subtitle={`Specify product sizes, quantities, and delivery requirements for ${siteConfig.name}.`}
       >
         <QuoteForm onSuccess={() => setQuoteModalOpen(false)} />
       </Modal>

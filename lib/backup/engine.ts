@@ -203,7 +203,7 @@ export async function createCompleteDatabaseBackup(options?: {
     // 2. Build complete self-contained data envelope
     const dataEnvelope = {
       manifest: {
-        application: "Sri Jenukal Steel and Hardware ERP",
+        application: "SteelCore Industrial ERP",
         version: "1.0.0",
         environment: process.env.NODE_ENV || "production",
         backup_type: "database",
@@ -357,7 +357,7 @@ export async function createCompleteStorageBackup(options?: {
 
     const storageEnvelope = {
       manifest: {
-        application: "Sri Jenukal Steel and Hardware ERP",
+        application: "SteelCore Industrial ERP",
         backup_type: "storage",
         bucket: "product-images",
         file_count: filesManifest.length,

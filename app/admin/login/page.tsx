@@ -93,13 +93,13 @@ function LoginForm() {
       {/* Header */}
       <div className="p-6 bg-steel-navy-dark text-white border-b border-steel-graphite text-center space-y-2">
         <div className="w-12 h-12 bg-steel-yellow text-steel-navy font-black text-xl rounded flex items-center justify-center mx-auto shadow-md">
-          SJ
+          SC
         </div>
         <h1 className="text-xl font-black uppercase tracking-tight text-white">
-          Sri Jenukal ERP Portal
+          SteelCore ERP Portal
         </h1>
         <p className="text-xs text-slate-400">
-          Internal Staff &amp; Administrative Access • Laggere Depot
+          Internal Staff &amp; Administrative Access • Steel Operations Hub
         </p>
       </div>
 
@@ -139,7 +139,7 @@ function LoginForm() {
           <Input
             label="Staff Email Address"
             type="email"
-            placeholder="staff@srijenukalsteel.com"
+            placeholder="staff@steelcore-erp.com"
             required
             autoComplete="email"
             value={email}

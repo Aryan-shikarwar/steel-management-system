@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { IndustrialImage } from "@/components/ui/industrial-image";
 
 export const metadata: Metadata = {
-  title: "Supply Services | Sri Jenukal Steel & Hardware",
+  title: `Supply Services | ${siteConfig.name}`,
   description:
-    "Explore our retail steel supply, wholesale trade distribution, and bulk project consignment services in Bengaluru.",
+    "Explore our retail steel supply, wholesale trade distribution, and bulk project consignment services.",
 };
 
 export default function ServicesPage() {
@@ -63,7 +63,7 @@ export default function ServicesPage() {
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />
-                <span>Convenient drive-in yard collection at Laggere depot with crane & forklift assistance.</span>
+                <span>Convenient drive-in yard collection at central depot with crane &amp; forklift assistance.</span>
               </li>
               <li className="flex items-start gap-2.5">
                 <CheckCircle2 className="w-4 h-4 text-emerald-600 flex-shrink-0 mt-0.5" />

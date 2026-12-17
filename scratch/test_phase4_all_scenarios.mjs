@@ -2,7 +2,7 @@
 import assert from "assert";
 
 console.log("==================================================================");
-console.log("SRI JENUKAL STEEL & HARDWARE — PHASE 4 INTEGRATION TEST SUITE");
+console.log("STEELCORE INDUSTRIAL SYSTEMS — PHASE 4 INTEGRATION TEST SUITE");
 console.log("==================================================================");
 
 let testsPassed = 0;
@@ -31,9 +31,9 @@ runTest("Scenario 1: Generate invoice with initial zero payment", () => {
 
   invoice = {
     id: "inv-test-001",
-    invoice_number: "SJ-INV-TEST-001",
-    customer_name: "Ramesh Kumar (Gowda Fabricators)",
-    customer_phone: "+91 98450 12345",
+    invoice_number: "INV-TEST-001",
+    customer_name: "Vikram Sharma (Alpha Fabricators)",
+    customer_phone: "+91 90000 12345",
     due_date: "2026-09-01",
     subtotal,
     tax_amount: taxAmount,
@@ -155,8 +155,8 @@ runTest("Scenario 6: Verify 30-day overdue calculation from due date", () => {
 // SCENARIO 7: Verify WhatsApp invoice sending with simulated API
 // ------------------------------------------------------------------
 runTest("Scenario 7: Verify WhatsApp invoice template dispatch", () => {
-  const recipient = "+91 98450 12345".replace(/\D/g, "");
-  const parameters = ["Ramesh Kumar", "SJ-INV-TEST-001", "₹55,460.00", "2026-09-15"];
+  const recipient = "+91 90000 12345".replace(/\D/g, "");
+  const parameters = ["Vikram Sharma", "INV-TEST-001", "₹55,460.00", "2026-09-15"];
   
   const mockPayload = {
     messaging_product: "whatsapp",
@@ -169,7 +169,7 @@ runTest("Scenario 7: Verify WhatsApp invoice template dispatch", () => {
     },
   };
 
-  assert.strictEqual(mockPayload.to, "919845012345");
+  assert.strictEqual(mockPayload.to, "919000012345");
   assert.strictEqual(mockPayload.template.name, "invoice_generated");
   assert.strictEqual(mockPayload.template.components[0].parameters.length, 4);
 });
@@ -178,7 +178,7 @@ runTest("Scenario 7: Verify WhatsApp invoice template dispatch", () => {
 // SCENARIO 8: Verify WhatsApp payment reminder sending
 // ------------------------------------------------------------------
 runTest("Scenario 8: Verify WhatsApp payment reminder template dispatch", () => {
-  const parameters = ["Chandrashekar (Peenya Works)", "SJ-INV-2026-004", "₹58,500.00", "38 days past due date (2026-09-25)"];
+  const parameters = ["Kiran Verma (Precision Engineering)", "INV-2026-004", "₹58,500.00", "38 days past due date (2026-09-25)"];
   const reminderPayload = {
     template: "payment_reminder",
     parameters,

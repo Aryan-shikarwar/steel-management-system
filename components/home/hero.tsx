@@ -33,7 +33,7 @@ export function Hero() {
           <div className="lg:col-span-7 space-y-6 text-left">
             {/* Eyebrow Label — Restored exactly without leading dot */}
             <div className="inline-block px-3 py-1.5 rounded-sm bg-steel-graphite border border-steel-yellow/40 text-steel-yellow text-xs font-bold tracking-wider">
-              BENGALURU&apos;S STEEL &amp; HARDWARE DEPOT • LAGGERE
+              MULTI-WAREHOUSE STEEL &amp; HARDWARE MANAGEMENT ERP
             </div>
 
             {/* Confident Heading */}
@@ -46,7 +46,7 @@ export function Hero() {
 
             {/* Supporting Text */}
             <p className="text-base sm:text-lg text-slate-200 font-normal leading-relaxed max-w-2xl">
-              Your trusted destination for quality steel products and hardware solutions. Supplying commercial builders, fabricators, and engineering projects with ready stock and reliable logistics across Bengaluru.
+              Your complete platform for structural steel supply, inventory tracking, and hardware distribution. Supporting commercial builders, fabricators, and engineering projects with ready stock and coordinated dispatch.
             </p>
 
             {/* CTAs */}
@@ -98,10 +98,10 @@ export function Hero() {
               <div className="col-span-2 sm:col-span-1 space-y-1">
                 <div className="flex items-center gap-1.5 text-steel-yellow font-extrabold text-sm">
                   <MapPin className="w-4 h-4 flex-shrink-0" />
-                  <span>Laggere Yard</span>
+                  <span>Multi-Yard Dispatch</span>
                 </div>
                 <p className="text-xs text-slate-300">
-                  Prompt vehicle loading &amp; city transit
+                  Prompt vehicle loading &amp; automated allocation
                 </p>
               </div>
             </div>
@@ -115,7 +115,7 @@ export function Hero() {
                 <IndustrialImage
                   src="/images/hero/warehouse-hero.jpg"
                   fallbackSrc="/images/hero/warehouse-hero.jpg"
-                  alt="Sri Jenukal Steel and Hardware warehouse stockyard"
+                  alt="Structural steel and hardware warehouse stockyard"
                   overlay={true}
                   className="transition-transform duration-500"
                 />
@@ -124,7 +124,7 @@ export function Hero() {
               {/* Top Depot Location Label */}
               <div className="absolute top-4 left-4 z-20 pointer-events-none">
                 <div className="px-3 py-1 rounded-sm bg-steel-navy/90 border border-steel-graphite text-white text-xs font-semibold">
-                  Laggere Stockyard • Bengaluru
+                  Central Stockyard • Logistics Hub
                 </div>
               </div>
 

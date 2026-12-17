@@ -22,33 +22,33 @@ export default function PurchasesListPage() {
   const samplePurchases = [
     {
       id: "pur-001",
-      supplierName: "Jindal Steel & Power Ltd",
-      invoiceNumber: "JSPL/BLR/2026/8941",
+      supplierName: "Apex Steel & Power Ltd",
+      invoiceNumber: "APX/IND/2026/8941",
       invoiceDate: "2026-10-28",
       itemsCount: 4,
       totalAmount: 485000,
       status: "received",
-      location: "Laggere Central Yard",
+      location: "Central Steel Yard A",
     },
     {
       id: "pur-002",
-      supplierName: "Tata Steel BSL Ltd",
-      invoiceNumber: "TSBSL/KA/9021",
+      supplierName: "Bharat Alloy & Rolling Mills",
+      invoiceNumber: "BARM/2026/9021",
       invoiceDate: "2026-10-20",
       itemsCount: 2,
       totalAmount: 320000,
       status: "received",
-      location: "Laggere Central Yard",
+      location: "Central Steel Yard A",
     },
     {
       id: "pur-003",
-      supplierName: "Steel Authority of India (SAIL)",
-      invoiceNumber: "SAIL/STK/2026/112",
+      supplierName: "National Structural Steels Ltd",
+      invoiceNumber: "NSS/STK/2026/112",
       invoiceDate: "2026-10-12",
       itemsCount: 3,
       totalAmount: 615000,
       status: "received",
-      location: "Laggere Central Yard",
+      location: "Central Steel Yard A",
     },
   ];
 
@@ -80,7 +80,7 @@ export default function PurchasesListPage() {
             Purchase Receipts &amp; Mill Consignments
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Log of inward heavy structural steel deliveries verified at the Laggere weighbridge.
+            Log of inward heavy structural steel deliveries verified at the central weighbridge.
           </p>
         </div>
 

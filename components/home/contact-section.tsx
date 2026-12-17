@@ -9,13 +9,13 @@ export function ContactSection() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
           <span className="text-xs font-extrabold uppercase tracking-widest text-amber-600">
-            Laggere Depot & Sales
+            Central Depot &amp; Sales
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-steel-navy tracking-tight">
             Connect With Our Sales Desk
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            Have questions about grade availability, section dimensions, or delivery to your Bengaluru site? Contact our team directly.
+            Have questions about grade availability, section dimensions, or delivery to your project site? Contact our team directly.
           </p>
         </div>
 
@@ -41,7 +41,7 @@ export function ContactSection() {
                       {siteConfig.contact.address.display}
                     </p>
                     <p className="text-xs text-slate-500 mt-0.5">
-                      (Near Outer Ring Road junction)
+                      ({siteConfig.contact.address.city})
                     </p>
                   </div>
                 </div>
@@ -137,11 +137,11 @@ export function ContactSection() {
             {/* Google Maps Location Embed Container */}
             <div className="rounded-sm overflow-hidden border border-slate-300 shadow-sm bg-slate-100 text-left">
               <div className="p-3 bg-steel-navy text-white text-xs font-bold flex items-center justify-between">
-                <span>Google Maps Depot Locality (Laggere)</span>
-                <span className="text-[10px] text-steel-yellow">General Locality View</span>
+                <span>Google Maps Depot Zone</span>
+                <span className="text-[10px] text-steel-yellow">Configurable Location</span>
               </div>
               <iframe
-                title="Sri Jenukal Steel and Hardware Locality Map"
+                title="Steel Yard Locality Map"
                 src={siteConfig.contact.googleMaps.embedUrl}
                 width="100%"
                 height="220"

@@ -92,7 +92,7 @@
     <line x1="30" y1="40" x2="50" y2="40"/>
     <line x1="40" y1="30" x2="40" y2="50"/>
     <rect x="55" y="32" width="130" height="18" rx="2" fill="#101C2C" stroke="#F5B82E" stroke-width="1"/>
-    <text x="62" y="45" font-family="monospace, sans-serif" font-size="10" font-weight="bold" fill="#F5B82E">DEPOT BAY: LAG-01</text>
+    <text x="62" y="45" font-family="monospace, sans-serif" font-size="10" font-weight="bold" fill="#F5B82E">DEPOT BAY: YARD-01</text>
   </g>
 
   <!-- Bottom Left Indicator -->
@@ -105,8 +105,8 @@
 
   <!-- Bottom Right Metric Stamp -->
   <g transform="translate(720, 720)">
-    <text x="0" y="16" font-family="monospace, sans-serif" font-size="11" fill="#8492A6">BENGALURU DEPOT</text>
-    <text x="0" y="34" font-family="monospace, sans-serif" font-size="12" font-weight="bold" fill="#F5B82E">LAGGERE / ORR YARD</text>
+    <text x="0" y="16" font-family="monospace, sans-serif" font-size="11" fill="#8492A6">LOGISTICS DEPOT</text>
+    <text x="0" y="34" font-family="monospace, sans-serif" font-size="12" font-weight="bold" fill="#F5B82E">CENTRAL STEEL YARD</text>
   </g>
 </svg>
 

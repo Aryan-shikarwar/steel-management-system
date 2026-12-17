@@ -1,6 +1,6 @@
 // lib/whatsapp/client.ts
 /**
- * Official Meta WhatsApp Business Cloud API Client for Sri Jenukal Steel and Hardware ERP.
+ * Official Meta WhatsApp Business Cloud API Client for SteelCore Industrial ERP.
  * Strictly server-side execution.
  */
 

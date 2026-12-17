@@ -4,7 +4,7 @@ import crypto from "crypto";
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12; // 96 bits for GCM
 const AUTH_TAG_LENGTH = 16; // 128 bits
-const DEFAULT_KEY_SALT = "sri-jenukal-steel-backup-salt-v1";
+const DEFAULT_KEY_SALT = "steelcore-erp-backup-salt-v1";
 
 /**
  * Derives a standard 256-bit cryptographic key from BACKUP_ENCRYPTION_KEY or a secure fallback.
@@ -13,7 +13,7 @@ export function getDerivedEncryptionKey(userKey?: string): Buffer {
   const secret =
     userKey ||
     process.env.BACKUP_ENCRYPTION_KEY ||
-    "sri-jenukal-backup-internal-encryption-key-do-not-share-32b";
+    "steelcore-erp-internal-encryption-key-do-not-share-32b";
   return crypto.scryptSync(secret, DEFAULT_KEY_SALT, 32);
 }
 

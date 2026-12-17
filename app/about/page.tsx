@@ -17,9 +17,9 @@ import { Button } from "@/components/ui/button";
 import { DemoNotice } from "@/components/ui/demo-notice";
 
 export const metadata: Metadata = {
-  title: "About Us | Sri Jenukal Steel & Hardware",
+  title: `About Us | ${siteConfig.name}`,
   description:
-    "Learn about Sri Jenukal Steel and Hardware, a leading structural steel and industrial hardware supplier in Laggere, Bengaluru, Karnataka.",
+    "Learn about SteelCore Industrial Systems, a universal steel inventory management, multi-warehouse dispatch, and commercial hardware supply platform.",
 };
 
 export default function AboutPage() {
@@ -34,10 +34,10 @@ export default function AboutPage() {
               Enterprise Profile
             </span>
             <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white">
-              About Sri Jenukal Steel & Hardware
+              About {siteConfig.name}
             </h1>
             <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-              Serving the construction, fabrication, and engineering community of Bengaluru from our depot in Laggere.
+              Powering construction, fabrication, and engineering supply chains with multi-warehouse inventory precision.
             </p>
           </div>
         </div>
@@ -47,8 +47,8 @@ export default function AboutPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
         {/* Transparency Banner */}
         <DemoNotice
-          title="Profile Verification Status"
-          message="Sri Jenukal Steel & Hardware is actively establishing this digital platform. Exact founding year, formal ISO certifications, and verified manufacturer dealership letters will be updated upon client presentation of documentation."
+          title="Enterprise Platform Overview"
+          message="SteelCore Industrial Systems is designed as a configurable steel supply and inventory ERP platform. Company details, certifications, and warehouse hubs are customizable per organization."
         />
 
         {/* Narrative & Operations Section */}
@@ -64,7 +64,7 @@ export default function AboutPage() {
             </div>
 
             <p className="text-slate-700 leading-relaxed text-sm sm:text-base">
-              <strong>Sri Jenukal Steel & Hardware</strong> operates out of Laggere, Bengaluru, strategically positioned near the Outer Ring Road to facilitate swift material supply across north and west Bengaluru, Peenya industrial corridors, and neighboring regions.
+              <strong>{siteConfig.name}</strong> provides a unified steel and hardware distribution platform engineered for multi-warehouse stock tracking, rapid vehicle dispatch, and accurate commercial GST invoicing across industrial corridors.
             </p>
 
             <p className="text-slate-700 leading-relaxed text-sm sm:text-base">
@@ -115,7 +115,7 @@ export default function AboutPage() {
                     Registered Operations
                   </span>
                   <span className="text-slate-200">
-                    Laggere, Outer Ring Road, Bengaluru, Karnataka 560058
+                    {siteConfig.contact.address.display}
                   </span>
                 </div>
 
@@ -142,7 +142,7 @@ export default function AboutPage() {
                     Supply Coverage
                   </span>
                   <span className="text-slate-200">
-                    Laggere, Outer Ring Road, Peenya &amp; Greater Bengaluru
+                    Multi-Warehouse Yards &amp; Regional Distribution Hubs
                   </span>
                 </div>
               </div>

@@ -101,10 +101,10 @@ export interface BaselineInvoice {
 const BASELINE_INVOICES: BaselineInvoice[] = [
   {
     id: "inv-2026-001",
-    invoice_number: "SJ-INV-2026-001",
+    invoice_number: "INV-2026-001",
     customer_id: "c0000000-0000-0000-0000-000000000001",
-    customer_name: "Ramesh Kumar (Gowda Fabricators)",
-    customer_phone: "+91 98450 12345",
+    customer_name: "Vikram Sharma (Alpha Fabricators)",
+    customer_phone: "+91 90000 12345",
     issue_date: new Date().toISOString().split("T")[0],
     due_date: new Date(Date.now() + 86400000 * 15).toISOString().split("T")[0],
     status: "issued",
@@ -123,10 +123,10 @@ const BASELINE_INVOICES: BaselineInvoice[] = [
   },
   {
     id: "inv-2026-002",
-    invoice_number: "SJ-INV-2026-002",
+    invoice_number: "INV-2026-002",
     customer_id: "c0000000-0000-0000-0000-000000000002",
-    customer_name: "Suresh Patil (Patil Infra)",
-    customer_phone: "+91 98860 67890",
+    customer_name: "Rajesh Mehta (Metro Infra)",
+    customer_phone: "+91 90000 67890",
     issue_date: new Date(Date.now() - 86400000 * 2).toISOString().split("T")[0],
     due_date: new Date(Date.now() + 86400000 * 28).toISOString().split("T")[0],
     status: "paid",
@@ -145,10 +145,10 @@ const BASELINE_INVOICES: BaselineInvoice[] = [
   },
   {
     id: "inv-2026-003",
-    invoice_number: "SJ-INV-2026-003",
+    invoice_number: "INV-2026-003",
     customer_id: "c0000000-0000-0000-0000-000000000003",
-    customer_name: "Anand Murthy (Walk-in)",
-    customer_phone: "+91 94480 34567",
+    customer_name: "Arjun Nair (Apex Metal Works)",
+    customer_phone: "+91 90000 34567",
     issue_date: new Date().toISOString().split("T")[0],
     due_date: new Date().toISOString().split("T")[0],
     status: "draft",
@@ -308,7 +308,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
   const taxableAmount = Math.max(0, subtotal - discountAmount);
 
   // 4. GST calculation on net taxable amount
-  // 18% standard steel GST: CGST 9% + SGST 9% (intra-state Karnataka) or IGST 18% (inter-state)
+  // 18% standard steel GST: CGST 9% + SGST 9% (intra-state) or IGST 18% (inter-state)
   const isInterstate = !!input.isInterstate;
   const gstRate = 18.0;
   const totalTaxAmount = Math.round((taxableAmount * gstRate) / 100 * 100) / 100;
@@ -320,7 +320,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
 
   // Generate invoice number
   const timestamp = Date.now().toString().slice(-4);
-  const invoiceNumber = `SJ-INV-${new Date().getFullYear()}-${timestamp}`;
+  const invoiceNumber = `INV-${new Date().getFullYear()}-${timestamp}`;
 
   if (!configured) {
     // Validate multi-warehouse allocation in fallback mode
@@ -345,7 +345,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
       invoice_number: invoiceNumber,
       customer_id: input.customerId,
       customer_name: "Customer Account",
-      customer_phone: "+91 98450 00000",
+      customer_phone: "+91 90000 00000",
       issue_date: input.issueDate,
       due_date: input.dueDate,
       status: input.status,

@@ -80,20 +80,20 @@ export async function dispatchWhatsAppInvoice(
   if (!invoice) {
     invoice = {
       id: invoiceId,
-      invoice_number: "SJ-INV-2026-001",
+      invoice_number: "INV-2026-001",
       customer_id: "c0000000-0000-0000-0000-000000000001",
       total_amount: 55460,
       balance_amount: 55460,
       due_date: new Date(Date.now() + 86400000 * 15).toISOString().split("T")[0],
     };
     customer = {
-      name: "Ramesh Kumar",
-      phone: "+91 98450 12345",
-      company_name: "Gowda Fabricators",
+      name: "Vikram Sharma",
+      phone: "+91 90000 12345",
+      company_name: "Alpha Fabricators",
     };
   }
 
-  const recipientPhone = customer?.phone || "+91 98450 00000";
+  const recipientPhone = customer?.phone || "+91 90000 00000";
   const customerName = customer?.company_name
     ? `${customer.name} (${customer.company_name})`
     : customer?.name || "Valued Customer";
@@ -202,7 +202,7 @@ export async function dispatchWhatsAppPaymentReminder(
   if (!invoice) {
     invoice = {
       id: invoiceId,
-      invoice_number: "SJ-INV-2026-004",
+      invoice_number: "INV-2026-004",
       customer_id: "c0000000-0000-0000-0000-000000000004",
       total_amount: 88500,
       paid_amount: 30000,
@@ -210,9 +210,9 @@ export async function dispatchWhatsAppPaymentReminder(
       due_date: "2026-09-25",
     };
     customer = {
-      name: "Chandrashekar",
-      phone: "+91 98451 98765",
-      company_name: "Peenya Works",
+      name: "Kiran Verma",
+      phone: "+91 90000 98765",
+      company_name: "Precision Engineering",
     };
   }
 
@@ -248,7 +248,7 @@ export async function dispatchWhatsAppPaymentReminder(
     }
   }
 
-  const recipientPhone = customer?.phone || "+91 98450 00000";
+  const recipientPhone = customer?.phone || "+91 90000 00000";
   const customerName = customer?.company_name
     ? `${customer.name} (${customer.company_name})`
     : customer?.name || "Valued Customer";

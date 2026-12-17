@@ -65,7 +65,7 @@ export function ContactForm() {
             </h4>
           </div>
           <p className="text-xs text-slate-700 leading-relaxed">
-            Thank you, <strong>{formData.name}</strong>. In the live system, our sales team at Laggere will respond to <strong>{formData.phone}</strong> promptly.
+            Thank you, <strong>{formData.name}</strong>. In the live system, our sales team will respond to <strong>{formData.phone}</strong> promptly.
           </p>
           <div className="pt-2 flex flex-wrap gap-3">
             <a href={siteConfig.contact.phone.link}>
@@ -98,7 +98,7 @@ export function ContactForm() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name"
-              placeholder="e.g. Anand Gowda"
+              placeholder="e.g. Vikram Sharma"
               required
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
@@ -107,7 +107,7 @@ export function ContactForm() {
 
             <Input
               label="Contact Phone"
-              placeholder="e.g. 98450 00000"
+              placeholder="e.g. 90000 00000"
               required
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
@@ -119,7 +119,7 @@ export function ContactForm() {
             <Input
               label="Email Address (Optional)"
               type="email"
-              placeholder="anand@example.com"
+              placeholder="contact@example.com"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
               error={errors.email}

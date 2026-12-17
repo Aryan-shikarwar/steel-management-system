@@ -74,7 +74,7 @@ export default function InventoryReportsPage() {
             Inventory Valuation &amp; Stock Reports
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Audit-grade inventory breakdown based on recorded purchase costs at Laggere depot.
+            Audit-grade inventory breakdown based on recorded purchase costs across active depots.
           </p>
         </div>
 

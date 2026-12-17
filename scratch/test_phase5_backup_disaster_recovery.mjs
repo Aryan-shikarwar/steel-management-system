@@ -4,7 +4,7 @@ import crypto from "crypto";
 import zlib from "zlib";
 
 console.log("================================================================================");
-console.log("   SRI JENUKAL STEEL & HARDWARE — PHASE 5 BACKUP & DISASTER RECOVERY TESTS   ");
+console.log("   STEELCORE INDUSTRIAL SYSTEMS — PHASE 5 BACKUP & DISASTER RECOVERY TESTS   ");
 console.log("================================================================================\n");
 
 let passed = 0;
@@ -29,7 +29,7 @@ console.log("--- TEST SUITE 1: Cryptographic Engine (AES-256-GCM & SHA-256) ---"
 const testSecretKey = crypto.randomBytes(32).toString("hex");
 const samplePayload = {
   metadata: {
-    system: "Sri Jenukal Steel and Hardware ERP",
+    system: "SteelCore Industrial ERP",
     version: "2.0.0",
     backup_type: "database",
     timestamp: new Date().toISOString(),

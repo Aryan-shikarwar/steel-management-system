@@ -1,5 +1,5 @@
 /**
- * Sri Jenukal Steel & Hardware — Supabase PostgreSQL Database Types
+ * SteelCore Industrial Systems — Supabase PostgreSQL Database Types
  * Generated & verified for enterprise ERP architecture.
  */
 

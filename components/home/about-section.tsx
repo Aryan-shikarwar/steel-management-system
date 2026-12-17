@@ -15,7 +15,7 @@ export function AboutSection() {
               <IndustrialImage
                 src="/images/general/stockyard.jpg"
                 fallbackSrc="/images/general/stockyard.jpg"
-                alt="Sri Jenukal Steel yard stock storage in Laggere Bengaluru"
+                alt="Structural steel yard stock storage"
                 overlay={true}
               />
               <div className="absolute inset-0 bg-gradient-to-t from-steel-navy/90 via-transparent to-transparent pointer-events-none" />
@@ -24,7 +24,7 @@ export function AboutSection() {
                   Material Stockyard
                 </span>
                 <p className="text-sm font-semibold mt-1">
-                  Ready structural steel stock located in Laggere, Bengaluru
+                  Ready structural steel inventory across active warehouse yards
                 </p>
               </div>
             </div>
@@ -47,12 +47,12 @@ export function AboutSection() {
                 About Our Enterprise
               </span>
               <h2 className="text-3xl sm:text-4xl font-extrabold text-steel-navy tracking-tight">
-                Reliable Steel Supply & Hardware Distribution in Bengaluru
+                Reliable Steel Supply &amp; Hardware Distribution Platform
               </h2>
             </div>
 
             <p className="text-base text-slate-700 leading-relaxed">
-              <strong>Sri Jenukal Steel and Hardware</strong> is an established steel and hardware supply merchant situated in Laggere, Bengaluru. We supply an extensive inventory of structural steel, hot-rolled and cold-rolled pipes, MS angles, channels, solid bars, and sheet metal to fabricators, infrastructure contractors, and retail builders.
+              <strong>SteelCore Industrial Systems</strong> powers streamlined steel and hardware supply operations. The platform tracks extensive inventories of structural steel, hot-rolled and cold-rolled pipes, MS angles, channels, solid bars, and sheet metal for fabricators, infrastructure contractors, and retail builders.
             </p>
 
             <p className="text-sm text-slate-600 leading-relaxed">
@@ -89,7 +89,7 @@ export function AboutSection() {
             {/* Client Verification Placeholder Note */}
             <div className="p-3 bg-slate-100 rounded border-l-4 border-steel-navy text-xs text-slate-600">
               <p>
-                <strong>Client Verification Notice:</strong> Specific corporate establishment year, manufacturer brand affiliations (e.g., Tata, JSW, Jindal, SAIL), and formal ISO certifications will be updated upon official client confirmation.
+                <strong>Configurable Enterprise Profile:</strong> Organization details, mill certifications, warehouse locations, and tax settings can be customized for any steel distributor via the Admin Settings panel.
               </p>
             </div>
 

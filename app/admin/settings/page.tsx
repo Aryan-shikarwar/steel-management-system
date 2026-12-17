@@ -119,14 +119,14 @@ export default function AdminSettingsPage() {
             <Input
               label="Legal Business Name"
               required
-              placeholder="Sri Jenukal Steel and Hardware"
+              placeholder="SteelCore Industrial Systems"
               value={settings.businessName}
               onChange={(e) => setSettings({ ...settings, businessName: e.target.value })}
             />
 
             <Input
               label="Trade / Brand Name"
-              placeholder="e.g. Sri Jenukal Enterprise"
+              placeholder="e.g. SteelCore Enterprise"
               value={settings.tradeName}
               onChange={(e) => setSettings({ ...settings, tradeName: e.target.value })}
             />
@@ -134,8 +134,8 @@ export default function AdminSettingsPage() {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
-              label="Karnataka GSTIN (15 Digits)"
-              placeholder="e.g. 29ABCDE1234F1Z5"
+              label="Business GSTIN (15 Digits)"
+              placeholder="e.g. 27ABCDE1234F1Z5"
               value={settings.gstin}
               onChange={(e) => setSettings({ ...settings, gstin: e.target.value.toUpperCase() })}
             />
@@ -160,14 +160,14 @@ export default function AdminSettingsPage() {
             <Input
               label="Address Line 1"
               required
-              placeholder="Near Outer Ring Road, Laggere"
+              placeholder="Plot 14, Industrial Estate, Sector 4"
               value={settings.addressLine1}
               onChange={(e) => setSettings({ ...settings, addressLine1: e.target.value })}
             />
 
             <Input
               label="Address Line 2"
-              placeholder="Opp. Flyover Pillar, Industrial Suburb"
+              placeholder="Steel Logistics Zone"
               value={settings.addressLine2}
               onChange={(e) => setSettings({ ...settings, addressLine2: e.target.value })}
             />
@@ -199,14 +199,14 @@ export default function AdminSettingsPage() {
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-slate-200">
             <Input
               label="Primary Business Phone"
-              placeholder="+91 98450 00000"
+              placeholder="+91 90000 00000"
               value={settings.primaryPhone}
               onChange={(e) => setSettings({ ...settings, primaryPhone: e.target.value })}
             />
 
             <Input
               label="WhatsApp Dispatch Number"
-              placeholder="+91 98450 00000"
+              placeholder="+91 90000 00000"
               value={settings.whatsappNumber}
               onChange={(e) => setSettings({ ...settings, whatsappNumber: e.target.value })}
             />
@@ -214,7 +214,7 @@ export default function AdminSettingsPage() {
             <Input
               label="Official Billing Email"
               type="email"
-              placeholder="sales@srijenukalsteel.com"
+              placeholder="sales@steelcore-erp.com"
               value={settings.email}
               onChange={(e) => setSettings({ ...settings, email: e.target.value })}
             />
@@ -345,7 +345,7 @@ export default function AdminSettingsPage() {
                 <span className="font-bold text-steel-navy block">1. Template: `invoice_generated`</span>
                 <span className="text-[10px] text-emerald-800 font-bold uppercase block">Category: UTILITY</span>
                 <p className="text-slate-600 italic bg-slate-50 p-2 rounded">
-                  &quot;Dear &#123;&#123;1&#125;&#125;, thank you for your order with Sri Jenukal Steel and Hardware. Your Tax Invoice &#123;&#123;2&#125;&#125; for &#123;&#123;3&#125;&#125; has been generated. Payment due date: &#123;&#123;4&#125;&#125;.&quot;
+                  &quot;Dear &#123;&#123;1&#125;&#125;, thank you for your order with &#123;&#123;business_name&#125;&#125;. Your Tax Invoice &#123;&#123;2&#125;&#125; for &#123;&#123;3&#125;&#125; has been generated. Payment due date: &#123;&#123;4&#125;&#125;.&quot;
                 </p>
               </div>
 
@@ -353,7 +353,7 @@ export default function AdminSettingsPage() {
                 <span className="font-bold text-steel-navy block">2. Template: `payment_reminder`</span>
                 <span className="text-[10px] text-emerald-800 font-bold uppercase block">Category: UTILITY</span>
                 <p className="text-slate-600 italic bg-slate-50 p-2 rounded">
-                  &quot;Dear &#123;&#123;1&#125;&#125;, this is a gentle payment reminder from Sri Jenukal Steel regarding invoice &#123;&#123;2&#125;&#125;. Outstanding balance: &#123;&#123;3&#125;&#125; (&#123;&#123;4&#125;&#125;). Kindly arrange settlement.&quot;
+                  &quot;Dear &#123;&#123;1&#125;&#125;, this is a gentle payment reminder regarding invoice &#123;&#123;2&#125;&#125;. Outstanding balance: &#123;&#123;3&#125;&#125; (&#123;&#123;4&#125;&#125;). Kindly arrange settlement.&quot;
                 </p>
               </div>
             </div>

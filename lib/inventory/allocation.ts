@@ -401,7 +401,7 @@ export async function calculateMultiWarehouseAllocation(
     }
 
     // 3. Rule 4: Multi-Warehouse Split Allocation
-    // Deterministic order: Primary Central Yard first, then Shed B, then Peenya (or by code)
+    // Deterministic order: Central Yard A first, then Covered Shed B, then Regional Warehouse C (or by code)
     const sortedWarehouses = [...warehouseStock].sort((a, b) => {
       // Place LAG-YARD-A first if it has available stock
       if (a.locationCode === "LAG-YARD-A" && a.availableStock > 0) return -1;
@@ -718,7 +718,7 @@ export async function getInvoiceInternalDispatchDetails(
         variantName: "25 x 25 mm - 2.0mm",
         locationId: "a0000000-0000-0000-0000-000000000001",
         locationCode: "LAG-YARD-A",
-        locationName: "Laggere Central Yard",
+        locationName: "Central Steel Yard A",
         quantity: 20,
         unit: "piece",
         status: "dispatched",
@@ -731,7 +731,7 @@ export async function getInvoiceInternalDispatchDetails(
         variantName: "25 x 25 mm - 2.0mm",
         locationId: "a0000000-0000-0000-0000-000000000003",
         locationCode: "PEE-WH-C",
-        locationName: "Peenya Industrial Warehouse",
+        locationName: "Regional Warehouse C",
         quantity: 10,
         unit: "piece",
         status: "dispatched",

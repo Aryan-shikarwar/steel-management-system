@@ -241,7 +241,9 @@ export default function InvoicePrintPage() {
               <span className="text-[11px] font-bold uppercase tracking-widest text-amber-800 block">
                 Internal Warehouse Dispatch Slip &amp; Material Loading Advice
               </span>
-              <h1 className="text-2xl font-black text-steel-navy">SRI JENUKAL STEEL &amp; HARDWARE</h1>
+              <h1 className="text-2xl font-black text-steel-navy">
+                {(settings?.businessName || "STEELCORE INDUSTRIAL SYSTEMS").toUpperCase()}
+              </h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 Yard Operations • Material Dispatch Authorization • Confidential Staff Document
               </p>
@@ -370,24 +372,25 @@ export default function InvoicePrintPage() {
                   ORIGINAL TAX INVOICE
                 </span>
                 <h1 className="text-2xl sm:text-3xl font-black text-steel-navy tracking-tight">
-                  {settings?.businessName || "SRI JENUKAL STEEL AND HARDWARE"}
+                  {settings?.businessName || "STEELCORE INDUSTRIAL SYSTEMS"}
               </h1>
               <p className="text-xs font-semibold text-slate-600 mt-0.5">
                 Wholesale &amp; Retail Dealers in CR/HR Pipes, MS Angles, Channels, GP Sheets &amp; Structural Steel
               </p>
               <div className="text-[11px] text-slate-500 mt-1 space-y-0.5">
                 <p>
-                  <strong>Yard Depot:</strong> {settings?.addressLine1 || "Near Outer Ring Road, Laggere"},{" "}
-                  {settings?.city || "Bengaluru"} - {settings?.pincode || "560058"}, Karnataka
+                  <strong>Yard Depot:</strong> {settings?.addressLine1 || "Plot 14, Industrial Estate, Sector 4"},{" "}
+                  {settings?.city || "Metro Industrial Hub"} - {settings?.pincode || "400001"}
+                  {settings?.state ? `, ${settings.state}` : ""}
                 </p>
                 <p>
-                  <strong>GSTIN:</strong> {settings?.gstin || "29AABCJ9823P1Z5"} &nbsp;|&nbsp;{" "}
-                  <strong>PAN:</strong> {settings?.pan || "AABCJ9823P"} &nbsp;|&nbsp;{" "}
-                  <strong>State Code:</strong> 29 (Karnataka)
+                  <strong>GSTIN:</strong> {settings?.gstin || "27ABCDE1234F1Z5"} &nbsp;|&nbsp;{" "}
+                  <strong>PAN:</strong> {settings?.pan || "ABCDE1234F"} &nbsp;|&nbsp;{" "}
+                  <strong>Jurisdiction:</strong> {settings?.state || "Standard GST"}
                 </p>
                 <p>
-                  <strong>Sales Desk:</strong> {settings?.primaryPhone || "+91 98450 00000"} &nbsp;|&nbsp;{" "}
-                  <strong>Email:</strong> {settings?.email || "sales@srijenukalsteel.com"}
+                  <strong>Sales Desk:</strong> {settings?.primaryPhone || "+91 90000 00000"} &nbsp;|&nbsp;{" "}
+                  <strong>Email:</strong> {settings?.email || "sales@steelcore-erp.com"}
                 </p>
               </div>
             </div>
@@ -418,7 +421,7 @@ export default function InvoicePrintPage() {
               </p>
             )}
             <p className="text-slate-500 mt-0.5">
-              <strong>Place of Supply:</strong> Karnataka (Code 29)
+              <strong>Place of Supply:</strong> {settings?.state || "Standard Commercial Supply"}
             </p>
           </div>
 
@@ -509,17 +512,17 @@ export default function InvoicePrintPage() {
               <span className="font-bold text-steel-navy block uppercase text-[10px] tracking-wider">
                 Bank Settlement Particulars
               </span>
-              <p><strong>Account Name:</strong> Sri Jenukal Steel and Hardware</p>
-              <p><strong>Bank &amp; Branch:</strong> State Bank of India, Peenya Industrial Branch</p>
-              <p><strong>Account Number:</strong> 402910293847 &nbsp;|&nbsp; <strong>IFSC:</strong> SBIN0001234</p>
-              <p><strong>UPI ID:</strong> srijenukalsteel@upi</p>
+              <p><strong>Account Name:</strong> {settings?.businessName || "SteelCore Industrial Systems"}</p>
+              <p><strong>Bank &amp; Branch:</strong> National Industrial Bank, Commercial Branch</p>
+              <p><strong>Account Number:</strong> 000010293847 &nbsp;|&nbsp; <strong>IFSC:</strong> NIBK0001234</p>
+              <p><strong>UPI ID:</strong> steelcore.erp@upi</p>
             </div>
 
             <div className="text-[10px] text-slate-500 space-y-0.5 leading-relaxed">
               <p className="font-bold uppercase tracking-wider text-slate-600">Terms &amp; Conditions:</p>
               <p>1. Goods once sold and dispatched will not be taken back without mill quality certificate.</p>
               <p>2. Interest @ 18% p.a. will be levied on overdue payments exceeding terms.</p>
-              <p>3. Subject to Bengaluru Jurisdiction only.</p>
+              <p>3. Subject to local commercial jurisdiction only.</p>
             </div>
           </div>
 
@@ -624,11 +627,13 @@ export default function InvoicePrintPage() {
         <div className="mt-10 pt-6 flex justify-between items-end text-xs">
           <div className="text-[10px] text-slate-400">
             <p>System Generated Electronic Tax Invoice</p>
-            <p>Sri Jenukal Steel and Hardware ERP System</p>
+            <p>SteelCore Industrial ERP System</p>
           </div>
 
           <div className="text-right">
-            <p className="font-bold text-steel-navy text-xs">For SRI JENUKAL STEEL AND HARDWARE</p>
+            <p className="font-bold text-steel-navy text-xs">
+              For {(settings?.businessName || "STEELCORE INDUSTRIAL SYSTEMS").toUpperCase()}
+            </p>
             <div className="h-14" />
             <p className="border-t border-slate-400 pt-1 text-[11px] font-semibold text-slate-700">
               Authorized Signatory

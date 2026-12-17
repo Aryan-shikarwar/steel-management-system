@@ -6,9 +6,9 @@ import { ContactForm } from "@/components/forms/contact-form";
 import { DemoNotice } from "@/components/ui/demo-notice";
 
 export const metadata: Metadata = {
-  title: "Contact & Location | Sri Jenukal Steel & Hardware",
+  title: `Contact & Location | ${siteConfig.name}`,
   description:
-    "Get in touch with Sri Jenukal Steel & Hardware in Laggere, Bengaluru. Direct telephone, WhatsApp sales desk, address and quotation forms.",
+    "Connect with our steel sales desk for quotations, dispatch coordination, warehouse stock enquiries, and commercial billing support.",
 };
 
 export default function ContactPage() {
@@ -18,13 +18,13 @@ export default function ContactPage() {
         {/* Header */}
         <div className="space-y-2">
           <span className="text-xs font-bold uppercase tracking-widest text-amber-700">
-            Reach Our Laggere Yard
+            Reach Our Central Yard
           </span>
           <h1 className="text-3xl sm:text-4xl font-black tracking-tight text-steel-navy">
             Contact & Depot Location
           </h1>
           <p className="text-sm text-slate-600 max-w-2xl">
-            Connect directly with our sales desk for price inquiries, order pick-up scheduling, or delivery coordination across Bengaluru.
+            Connect directly with our sales desk for price inquiries, order pick-up scheduling, or regional delivery coordination.
           </p>
         </div>
 
@@ -55,7 +55,7 @@ export default function ContactPage() {
                       {siteConfig.contact.address.display}
                     </p>
                     <p className="text-xs text-slate-500 mt-1">
-                      Accessible via Outer Ring Road, Bengaluru
+                      Central Logistics &amp; Dispatch Zone
                     </p>
                   </div>
                 </div>
@@ -94,7 +94,7 @@ export default function ContactPage() {
                       rel="noopener noreferrer"
                       className="font-bold text-emerald-700 hover:underline block mt-0.5"
                     >
-                      Chat on WhatsApp (+91 98450 00000)
+                      Chat on WhatsApp ({siteConfig.contact.whatsapp.display})
                     </a>
                     <span className="text-xs text-slate-500">
                       Send drawings or material lists
@@ -141,11 +141,11 @@ export default function ContactPage() {
             {/* Google Map */}
             <div className="bg-white rounded-sm border border-slate-200 overflow-hidden shadow-sm text-left">
               <div className="p-3 bg-steel-navy text-white text-xs font-bold flex justify-between items-center">
-                <span>Google Maps Depot Locality (Laggere)</span>
-                <span className="text-steel-yellow text-[11px]">Bengaluru</span>
+                <span>Google Maps Depot Locality</span>
+                <span className="text-steel-yellow text-[11px]">{siteConfig.contact.address.city}</span>
               </div>
               <iframe
-                title="Sri Jenukal Steel and Hardware Map"
+                title="Steel Depot Locality Map"
                 src={siteConfig.contact.googleMaps.embedUrl}
                 width="100%"
                 height="280"

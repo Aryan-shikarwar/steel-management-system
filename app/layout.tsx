@@ -5,23 +5,23 @@ import { PublicShell } from "@/components/layout/public-shell";
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} | Steel & Hardware Supplies Bengaluru`,
+    default: `${siteConfig.name} | Steel Management & Inventory ERP`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
   keywords: [
-    "Sri Jenukal Steel and Hardware",
-    "Steel supplier Laggere Bengaluru",
-    "MS Angles Bangalore",
+    "Steel Management ERP",
+    "Structural Steel Inventory",
+    "MS Angles Supply",
     "Steel Channels ISMC",
-    "CR HR Pipes Bengaluru",
-    "GP Sheets Bangalore",
-    "Industrial Hardware Laggere",
+    "CR HR Pipes Distributor",
+    "GP Sheets Supplier",
+    "Industrial Hardware ERP",
     "Mild Steel Flat Bars",
     "Hexagon Rods Bright Bars",
-    "Wholesale Steel Karnataka",
+    "Multi-Warehouse Steel Billing",
   ],
-  authors: [{ name: "Sri Jenukal Steel & Hardware" }],
+  authors: [{ name: "SteelCore Industrial Systems" }],
   openGraph: {
     title: siteConfig.name,
     description: siteConfig.description,

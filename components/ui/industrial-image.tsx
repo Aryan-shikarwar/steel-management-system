@@ -13,7 +13,7 @@ interface IndustrialImageProps extends React.ImgHTMLAttributes<HTMLImageElement>
 export function IndustrialImage({
   src,
   fallbackSrc = "/images/products/pipes.svg",
-  alt = "Sri Jenukal Steel and Hardware",
+  alt = "SteelCore Industrial Systems",
   className,
   overlay = false,
   aspectRatioClass,
@@ -56,7 +56,7 @@ export function IndustrialImage({
             {alt}
           </span>
           <span className="text-[10px] text-slate-400 mt-1">
-            Sri Jenukal Steel Depot • Laggere
+            Central Steel Depot • Logistics Hub
           </span>
         </div>
       )}

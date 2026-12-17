@@ -9,8 +9,8 @@ interface DemoNoticeProps {
 }
 
 export function DemoNotice({
-  title = "Phase 1 Demonstration Mode",
-  message = "This interface represents the frontend architecture for Sri Jenukal Steel & Hardware. Form submissions and specifications are in demonstration mode until client verification and ERP backend integration.",
+  title = "Interactive Platform Preview",
+  message = "This interface showcases the SteelCore Industrial ERP architecture. Form submissions and specifications operate with configurable defaults for any steel distribution business.",
   className,
 }: DemoNoticeProps) {
   return (

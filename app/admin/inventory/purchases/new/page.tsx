@@ -413,20 +413,20 @@ export default function NewPurchasePage() {
                   <Input
                     label="Supplier / Mill Name"
                     required
-                    placeholder="e.g. Jindal Steel & Power Ltd"
+                    placeholder="e.g. Apex Steel & Power Ltd"
                     value={newSupplier.name}
                     onChange={(e) => setNewSupplier({ ...newSupplier, name: e.target.value })}
                   />
                   <Input
                     label="Contact Phone"
                     required
-                    placeholder="e.g. 98450 12345"
+                    placeholder="e.g. 90000 12345"
                     value={newSupplier.phone}
                     onChange={(e) => setNewSupplier({ ...newSupplier, phone: e.target.value })}
                   />
                   <Input
                     label="GSTIN (15 Digits)"
-                    placeholder="e.g. 29ABCDE1234F1Z5"
+                    placeholder="e.g. 27ABCDE1234F1Z5"
                     value={newSupplier.gstin}
                     onChange={(e) => setNewSupplier({ ...newSupplier, gstin: e.target.value.toUpperCase() })}
                   />
@@ -440,7 +440,7 @@ export default function NewPurchasePage() {
                   />
                   <Input
                     label="Yard / Dispatch Address"
-                    placeholder="e.g. Peenya Industrial Area, Bengaluru"
+                    placeholder="e.g. Plot 8, Steel Manufacturing Zone, Sector 9"
                     value={newSupplier.address}
                     onChange={(e) => setNewSupplier({ ...newSupplier, address: e.target.value })}
                   />
@@ -452,7 +452,7 @@ export default function NewPurchasePage() {
               <Input
                 label="Supplier Invoice / Challan No."
                 required
-                placeholder="e.g. JSPL/BLR/2026/8941"
+                placeholder="e.g. MILL/IND/2026/8941"
                 value={header.supplierInvoiceNumber}
                 onChange={(e) => setHeader({ ...header, supplierInvoiceNumber: e.target.value })}
               />
@@ -652,7 +652,7 @@ export default function NewPurchasePage() {
       >
         <div className="space-y-4 text-xs text-slate-700">
           <div className="p-3 bg-amber-50 border border-amber-200 rounded text-amber-900 leading-relaxed text-[11px]">
-            Please confirm that physical weighment has occurred at the Laggere weighbridge. Once confirmed, stock quantities will immediately increment on the live ledger.
+            Please confirm that physical weighment has been verified at the receiving weighbridge. Once confirmed, stock quantities will immediately increment on the live ledger.
           </div>
 
           <div className="space-y-2 border border-slate-200 rounded p-3 bg-slate-50">

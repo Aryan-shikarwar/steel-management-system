@@ -25,20 +25,20 @@ export function Footer() {
           <div className="lg:col-span-2 space-y-5">
             <Link href="/" className="flex items-center space-x-3 group">
               <div className="w-10 h-10 bg-steel-yellow rounded flex items-center justify-center font-black text-steel-navy text-lg shadow">
-                <span>SJ</span>
+                <span>{siteConfig.initials}</span>
               </div>
               <div>
                 <span className="text-xl font-black tracking-tight text-white uppercase font-sans">
-                  Sri Jenukal
+                  {siteConfig.shortName}
                 </span>
                 <span className="block text-[11px] font-semibold tracking-widest text-steel-yellow uppercase">
-                  Steel & Hardware • Bengaluru
+                  Steel &amp; Hardware ERP
                 </span>
               </div>
             </Link>
 
             <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
-              Supplying premium structural steel, pipes, plates, channels, and industrial hardware for commercial construction, fabrication workshops, and infrastructure projects across Bengaluru and Karnataka.
+              Supplying premium structural steel, pipes, plates, channels, and industrial hardware for commercial construction, fabrication workshops, and infrastructure projects.
             </p>
 
             <div className="pt-2 text-xs text-slate-400 space-y-1">
@@ -155,10 +155,10 @@ export function Footer() {
         {/* Bottom Bar */}
         <div className="mt-12 pt-8 border-t border-steel-graphite/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
           <p>
-            © {currentYear} Sri Jenukal Steel & Hardware. All rights reserved. Laggere, Bengaluru, Karnataka.
+            © {currentYear} {siteConfig.name}. All rights reserved.
           </p>
           <div className="flex items-center space-x-6 text-[11px]">
-            <span>Bengaluru Steel & Hardware Depot</span>
+            <span>Structural Steel &amp; Hardware Management</span>
             <span>•</span>
             <Link href="/admin" className="text-slate-400 hover:text-white transition-colors">
               Staff Portal

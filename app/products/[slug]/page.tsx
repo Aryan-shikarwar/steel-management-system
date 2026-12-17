@@ -39,10 +39,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
   const product = (await getPublicProductBySlug(params.slug)) || PRODUCTS_CATALOG.find((p) => p.slug === params.slug);
   if (!product) {
-    return { title: "Product Not Found | Sri Jenukal Steel & Hardware" };
+    return { title: `Product Not Found | ${siteConfig.name}` };
   }
   return {
-    title: `${product.name} | Sri Jenukal Steel & Hardware`,
+    title: `${product.name} | ${siteConfig.name}`,
     description: product.description,
   };
 }
@@ -152,7 +152,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 )}
                 <div className="grid grid-cols-2 p-2.5 bg-slate-50">
                   <span className="text-slate-500 font-medium">Depot Location:</span>
-                  <span className="font-bold text-steel-navy">Laggere, Bengaluru</span>
+                  <span className="font-bold text-steel-navy">Central Yard &amp; Regional Warehouses</span>
                 </div>
               </div>
 
@@ -207,7 +207,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
               </div>
 
               <div className="text-[11px] text-slate-500 flex items-center justify-center gap-2 pt-1">
-                <span>📍 Ready for inspection & loading at Laggere Depot</span>
+                <span>📍 Ready for inspection &amp; loading across active depots</span>
                 <span>•</span>
                 <span>GST Invoicing</span>
               </div>

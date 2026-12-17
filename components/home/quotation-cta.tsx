@@ -38,7 +38,7 @@ export function QuotationCTA() {
               </div>
               <div className="flex items-center gap-1.5 font-medium">
                 <span className="text-steel-yellow font-bold">✓</span>
-                <span>Bengaluru Yard Dispatch</span>
+                <span>Multi-Yard Dispatch</span>
               </div>
               <div className="flex items-center gap-1.5 font-medium">
                 <span className="text-steel-yellow font-bold">✓</span>
@@ -82,7 +82,7 @@ export function QuotationCTA() {
         isOpen={modalOpen}
         onClose={() => setModalOpen(false)}
         title="Request Commercial Bulk Quotation"
-        subtitle="Submit itemized quantities for fast processing by Sri Jenukal Steel & Hardware."
+        subtitle={`Submit itemized quantities for fast processing by ${siteConfig.name}.`}
       >
         <QuoteForm onSuccess={() => setModalOpen(false)} />
       </Modal>

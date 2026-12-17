@@ -609,7 +609,7 @@ export default function StorageManagementPage() {
           <form onSubmit={handleSettledFilter} className="bg-white p-3 rounded border border-slate-200 flex flex-wrap gap-2 text-xs">
             <div className="flex-1 min-w-[200px]">
               <Input
-                placeholder="Search by invoice number (e.g. SJ-INV)..."
+                placeholder="Search by invoice number (e.g. INV-2026)..."
                 value={settledSearch}
                 onChange={(e) => setSettledSearch(e.target.value)}
               />
@@ -1130,7 +1130,7 @@ export default function StorageManagementPage() {
               <div>
                 <span className="text-xs text-slate-500 block">Target Bucket:</span>
                 <span className="text-xs font-bold text-steel-navy font-mono truncate block">
-                  {backupSummary?.bucketName || "sri-jenukal-backups"}
+                  {backupSummary?.bucketName || "steelcore-erp-backups"}
                 </span>
               </div>
               <div className="flex justify-between items-center text-[11px] border-t border-slate-100 pt-2">
@@ -1180,7 +1180,7 @@ export default function StorageManagementPage() {
                 <h4 className="font-bold text-steel-navy">Complete Database Schema Coverage (19 Tables)</h4>
               </div>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                Every daily backup captures the complete Sri Jenukal Steel relational database graph. In the event of catastrophic data corruption or infrastructure loss, all business records can be fully reconstructed.
+                Every daily backup captures the complete SteelCore relational database graph. In the event of catastrophic data corruption or infrastructure loss, all business records can be fully reconstructed.
               </p>
               <div className="flex flex-wrap gap-1.5 pt-1">
                 {[
@@ -1229,7 +1229,7 @@ export default function StorageManagementPage() {
                 <h4 className="font-bold text-steel-navy">Safe Sandbox Restoration Testing</h4>
               </div>
               <p className="text-slate-600 text-[11px] leading-relaxed">
-                Backups are worthless unless they are restorable. The Sri Jenukal Steel recovery engine conducts isolated sandbox restoration tests on demand and after every daily backup.
+                Backups are worthless unless they are restorable. The SteelCore recovery engine conducts isolated sandbox restoration tests on demand and after every daily backup.
               </p>
               <div className="space-y-2 bg-slate-50 p-3 rounded border border-slate-200 text-[11px] text-slate-700">
                 <div className="flex items-start gap-2">

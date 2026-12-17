@@ -26,21 +26,21 @@ export interface BusinessSettingsData {
 }
 
 const DEFAULT_SETTINGS: BusinessSettingsData = {
-  businessName: "Sri Jenukal Steel and Hardware",
-  tradeName: "Sri Jenukal Enterprise",
+  businessName: "SteelCore Industrial Systems",
+  tradeName: "SteelCore Enterprise",
   gstin: "",
   pan: "",
-  addressLine1: "Near Outer Ring Road, Laggere",
-  addressLine2: "Opp. Flyover Pillar, Industrial Suburb",
-  city: "Bengaluru",
-  state: "Karnataka",
-  pincode: "560058",
-  primaryPhone: "+91 98450 00000",
-  whatsappNumber: "+91 98450 00000",
-  email: "sales@srijenukalsteel.com",
+  addressLine1: "Plot 14, Industrial Estate, Sector 4",
+  addressLine2: "Steel Logistics Zone",
+  city: "Metro Industrial Hub",
+  state: "State / Region",
+  pincode: "400001",
+  primaryPhone: "+91 90000 00000",
+  whatsappNumber: "+91 90000 00000",
+  email: "sales@steelcore-erp.com",
   defaultTaxRate: 18.0,
-  invoicePrefix: "SJ-INV-",
-  quotationPrefix: "SJ-QTN-",
+  invoicePrefix: "INV-",
+  quotationPrefix: "QTN-",
   staffDiscountLimitPercent: 5.0,
 };
 

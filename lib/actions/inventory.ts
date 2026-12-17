@@ -913,7 +913,7 @@ export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
             phone: input.supplierPhone?.trim() || "+91 80 0000 0000",
             email: "vendor@distributor.local",
             gstin: input.supplierGstin?.trim().toUpperCase() || null,
-            address: input.supplierAddress?.trim() || "Bengaluru Steel Hub",
+            address: input.supplierAddress?.trim() || "Regional Steel Industrial Hub",
             is_active: true,
           })
           .select("id")
@@ -940,7 +940,7 @@ export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
     if (!creatorId) {
       return {
         success: false,
-        error: "A registered staff or owner profile is required to record purchases. Please sign in to Sri Jenukal ERP.",
+        error: "A registered staff or owner profile is required to record purchases. Please sign in to SteelCore ERP.",
       };
     }
 

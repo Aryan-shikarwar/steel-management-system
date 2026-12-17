@@ -28,7 +28,7 @@ export function WhyChooseUs() {
       icon: Truck,
       title: "Bulk Order Coordination",
       description:
-        "Direct procurement logistics for civil contractors and fabrication workshops requiring steady tonnage schedules in Bengaluru.",
+        "Direct procurement logistics for civil contractors and fabrication workshops requiring steady tonnage schedules across regions.",
     },
     {
       icon: Award,
@@ -44,9 +44,9 @@ export function WhyChooseUs() {
     },
     {
       icon: MapPin,
-      title: "Convenient Laggere Location",
+      title: "Centralized Yard Logistics",
       description:
-        "Centrally positioned near Outer Ring Road for rapid vehicle loading, Peenya industrial access, and quick transit across the city.",
+        "Multi-warehouse stock allocation enabling rapid vehicle loading, split-yard fulfillment, and seamless regional transit.",
     },
   ];
 
@@ -58,10 +58,10 @@ export function WhyChooseUs() {
             Reliable Business Capabilities
           </span>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-steel-navy tracking-tight">
-            Why Contractors & Fabricators Rely on Sri Jenukal
+            Why Contractors &amp; Fabricators Rely on SteelCore
           </h2>
           <p className="text-sm sm:text-base text-slate-600">
-            A consistent material partner for building robust civil foundations and industrial equipment across Karnataka.
+            A consistent material partner for building robust civil foundations and industrial equipment at scale.
           </p>
         </div>
 

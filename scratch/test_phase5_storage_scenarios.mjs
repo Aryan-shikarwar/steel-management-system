@@ -2,7 +2,7 @@
 import assert from "assert";
 
 console.log("==================================================================");
-console.log("SRI JENUKAL STEEL & HARDWARE — PHASE 5 STORAGE & CLEANUP TEST SUITE");
+console.log("STEELCORE INDUSTRIAL SYSTEMS — PHASE 5 STORAGE & CLEANUP TEST SUITE");
 console.log("==================================================================");
 
 let testsPassed = 0;
@@ -68,15 +68,15 @@ runTest("Scenario 3: Warning thresholds display correctly (<70%, 70-84%, 85-94%,
 // SCENARIO 4: Fully settled invoices section
 // ------------------------------------------------------------------
 const mockInvoices = [
-  { id: "inv-1", invoice_number: "SJ-INV-001", total: 55460, paid: 55460, balance: 0, status: "paid" },
-  { id: "inv-2", invoice_number: "SJ-INV-002", total: 88500, paid: 30000, balance: 58500, status: "partially_paid" },
-  { id: "inv-3", invoice_number: "SJ-INV-003", total: 21476, paid: 0, balance: 21476, status: "issued" },
+  { id: "inv-1", invoice_number: "INV-001", total: 55460, paid: 55460, balance: 0, status: "paid" },
+  { id: "inv-2", invoice_number: "INV-002", total: 88500, paid: 30000, balance: 58500, status: "partially_paid" },
+  { id: "inv-3", invoice_number: "INV-003", total: 21476, paid: 0, balance: 21476, status: "issued" },
 ];
 
 runTest("Scenario 4: Fully settled invoices appear strictly in settled section", () => {
   const settled = mockInvoices.filter((i) => i.balance <= 0.01 && i.status !== "cancelled");
   assert.strictEqual(settled.length, 1);
-  assert.strictEqual(settled[0].invoice_number, "SJ-INV-001");
+  assert.strictEqual(settled[0].invoice_number, "INV-001");
 });
 
 // ------------------------------------------------------------------
@@ -85,7 +85,7 @@ runTest("Scenario 4: Fully settled invoices appear strictly in settled section",
 runTest("Scenario 5: Unpaid & partially paid invoices appear in remaining bills", () => {
   const remaining = mockInvoices.filter((i) => i.balance > 0.01 && i.status !== "cancelled");
   assert.strictEqual(remaining.length, 2);
-  assert.strictEqual(remaining.map((i) => i.invoice_number).join(","), "SJ-INV-002,SJ-INV-003");
+  assert.strictEqual(remaining.map((i) => i.invoice_number).join(","), "INV-002,INV-003");
 });
 
 // ------------------------------------------------------------------

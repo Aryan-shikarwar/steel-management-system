@@ -95,10 +95,10 @@ export default function AdminLayout({
       <div className="md:hidden bg-steel-navy text-white p-4 flex items-center justify-between border-b border-steel-graphite">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 rounded bg-steel-yellow text-steel-navy font-bold flex items-center justify-center text-sm">
-            SJ
+            SC
           </div>
           <span className="font-bold text-sm tracking-wide">
-            Sri Jenukal ERP
+            SteelCore ERP
           </span>
         </div>
         <button
@@ -123,11 +123,11 @@ export default function AdminLayout({
             <div>
               <Link href="/admin" className="flex items-center gap-2.5">
                 <div className="w-8 h-8 rounded bg-steel-yellow text-steel-navy font-extrabold flex items-center justify-center text-sm shadow">
-                  SJ
+                  SC
                 </div>
                 <div>
                   <h2 className="text-sm font-extrabold text-white uppercase tracking-tight">
-                    Sri Jenukal
+                    SteelCore
                   </h2>
                   <span className="text-[10px] font-bold text-steel-yellow uppercase tracking-widest block">
                     Enterprise ERP

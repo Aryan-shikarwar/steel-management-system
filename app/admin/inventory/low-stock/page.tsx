@@ -62,7 +62,7 @@ export default function LowStockPage() {
             Low Stock Alerts &amp; Reorder Desk
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Active tracking of steel profiles falling below minimum yard stocking levels at Laggere depot.
+            Active tracking of steel profiles falling below minimum yard stocking levels across active depots.
           </p>
         </div>
 

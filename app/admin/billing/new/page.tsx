@@ -606,7 +606,7 @@ function CreateInvoiceForm() {
                     Automatic Multi-Warehouse Stock Allocation Active
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    Stock is automatically identified and reserved from active warehouses (Laggere Central Yard, Peenya Warehouse &amp; Shed B). No manual yard selection required.
+                    Stock is automatically identified and reserved across all active warehouses (Central Yard A, Covered Shed B &amp; Regional Warehouse C). No manual yard selection required.
                   </span>
                 </div>
               </div>

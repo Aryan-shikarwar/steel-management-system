@@ -30,7 +30,7 @@ export function QuoteForm({
     productName: defaultProduct || "",
     quantity: "",
     expectedPricePerUnit: "",
-    deliveryLocation: "Bengaluru, Karnataka",
+    deliveryLocation: "Industrial Sector 4",
     notes: "",
   });
 
@@ -81,7 +81,7 @@ export function QuoteForm({
 
   const handleWhatsAppDirect = () => {
     const text = encodeURIComponent(
-      `Hello Sri Jenukal Steel & Hardware,\n\nI would like to request a quotation:\n- Name: ${formData.fullName || "Enquirer"}\n- Company: ${formData.companyName || "N/A"}\n- Category: ${formData.category}\n- Product/Size: ${formData.productName || "Standard"}\n- Quantity: ${formData.quantity || "To be discussed"}\n- Expected Price: ${formData.expectedPricePerUnit ? `₹${formData.expectedPricePerUnit}/unit` : "Market Standard"}\n- Location: ${formData.deliveryLocation}\n- Notes: ${formData.notes || "None"}`
+      `Hello ${siteConfig.name},\n\nI would like to request a quotation:\n- Name: ${formData.fullName || "Enquirer"}\n- Company: ${formData.companyName || "N/A"}\n- Category: ${formData.category}\n- Product/Size: ${formData.productName || "Standard"}\n- Quantity: ${formData.quantity || "To be discussed"}\n- Expected Price: ${formData.expectedPricePerUnit ? `₹${formData.expectedPricePerUnit}/unit` : "Market Standard"}\n- Location: ${formData.deliveryLocation}\n- Notes: ${formData.notes || "None"}`
     );
     window.open(`https://wa.me/${siteConfig.contact.whatsapp.number}?text=${text}`, "_blank");
   };
@@ -147,7 +147,7 @@ export function QuoteForm({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name"
-              placeholder="e.g. Ramesh Kumar"
+              placeholder="e.g. Vikram Sharma"
               required
               value={formData.fullName}
               onChange={(e) =>
@@ -158,7 +158,7 @@ export function QuoteForm({
 
             <Input
               label="Phone Number"
-              placeholder="e.g. 98450 12345"
+              placeholder="e.g. 90000 12345"
               required
               value={formData.phone}
               onChange={(e) =>
@@ -172,7 +172,7 @@ export function QuoteForm({
             <Input
               label="Email Address (Optional)"
               type="email"
-              placeholder="e.g. ramesh@company.com"
+              placeholder="e.g. contact@company.com"
               value={formData.email}
               onChange={(e) =>
                 setFormData({ ...formData, email: e.target.value })
@@ -238,7 +238,7 @@ export function QuoteForm({
           <div>
             <Input
               label="Delivery Site / Location"
-              placeholder="e.g. Laggere, Peenya, Yeshwanthpur"
+              placeholder="e.g. Industrial Estate, Sector 4"
               value={formData.deliveryLocation}
               onChange={(e) =>
                 setFormData({ ...formData, deliveryLocation: e.target.value })

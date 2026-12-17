@@ -229,7 +229,7 @@ export default function SuppliersPage() {
                       )}
                     </td>
                     <td className="py-3.5 px-4 text-slate-600 max-w-xs truncate">
-                      {s.address || "Bengaluru Yard"}
+                      {s.address || "Regional Industrial Yard"}
                     </td>
                     <td className="py-3.5 px-4 text-right">
                       <Link href={`/admin/inventory/purchases/new?supplierId=${s.id}`}>
@@ -274,7 +274,7 @@ export default function SuppliersPage() {
             <Input
               label="Mill / Company Name"
               required
-              placeholder="e.g. Jindal Steel & Power Ltd"
+              placeholder="e.g. Apex Steel & Power Ltd"
               value={formData.name}
               onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             />
@@ -291,7 +291,7 @@ export default function SuppliersPage() {
             <Input
               label="Primary Phone Number"
               required
-              placeholder="e.g. 080 2222 4500 or 98450 12345"
+              placeholder="e.g. +91 90000 12345"
               value={formData.phone}
               onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
             />
@@ -299,14 +299,14 @@ export default function SuppliersPage() {
             <Input
               label="Mill Email Address (Optional)"
               type="email"
-              placeholder="e.g. bangalore.sales@jindalsteel.com"
+              placeholder="e.g. sales@apexsteelmill.example.com"
               value={formData.email}
               onChange={(e) => setFormData({ ...formData, email: e.target.value })}
             />
 
             <Input
               label="GSTIN (15 Digits)"
-              placeholder="e.g. 29AABCJ1234F1Z5"
+              placeholder="e.g. 27ABCDE1234F1Z5"
               value={formData.gstin}
               onChange={(e) => setFormData({ ...formData, gstin: e.target.value.toUpperCase() })}
             />
@@ -321,7 +321,7 @@ export default function SuppliersPage() {
 
           <Input
             label="Yard / Dispatch Address"
-            placeholder="e.g. Peenya Industrial Area, Bengaluru, Karnataka 560058"
+            placeholder="e.g. Plot 8, Steel Manufacturing Zone, Sector 9"
             value={formData.address}
             onChange={(e) => setFormData({ ...formData, address: e.target.value })}
           />

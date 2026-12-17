@@ -273,9 +273,9 @@ export async function getFullySettledInvoices(options?: {
     return [
       {
         id: "inv-2026-002",
-        invoice_number: "SJ-INV-2026-002",
-        customer_name: "Suresh Patil (Patil Infra)",
-        customer_phone: "+91 98860 67890",
+        invoice_number: "INV-2026-002",
+        customer_name: "Rajesh Mehta (Metro Infra)",
+        customer_phone: "+91 90000 67890",
         issue_date: "2026-10-28",
         total_amount: 141600.0,
         paid_amount: 141600.0,
@@ -366,9 +366,9 @@ export async function getRemainingInvoices(): Promise<RemainingInvoiceRecord[]> 
     return [
       {
         id: "inv-2026-001",
-        invoice_number: "SJ-INV-2026-001",
-        customer_name: "Ramesh Kumar (Gowda Fabricators)",
-        customer_phone: "+91 98450 12345",
+        invoice_number: "INV-2026-001",
+        customer_name: "Vikram Sharma (Alpha Fabricators)",
+        customer_phone: "+91 90000 12345",
         issue_date: "2026-10-01",
         due_date: "2026-10-15",
         total_amount: 55460.0,
@@ -380,9 +380,9 @@ export async function getRemainingInvoices(): Promise<RemainingInvoiceRecord[]> 
       },
       {
         id: "inv-2026-004",
-        invoice_number: "SJ-INV-2026-004",
-        customer_name: "Chandrashekar (Peenya Works)",
-        customer_phone: "+91 98451 98765",
+        invoice_number: "INV-2026-004",
+        customer_name: "Kiran Verma (Precision Engineering)",
+        customer_phone: "+91 90000 98765",
         issue_date: "2026-09-10",
         due_date: "2026-09-25",
         total_amount: 88500.0,

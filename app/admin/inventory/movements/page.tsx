@@ -60,7 +60,7 @@ export default function StockMovementsPage() {
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `sri_jenukal_stock_ledger_${new Date().toISOString().split("T")[0]}.csv`);
+    link.setAttribute("download", `steelcore_stock_ledger_${new Date().toISOString().split("T")[0]}.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -256,7 +256,7 @@ export default function StockMovementsPage() {
             Ledger contains <strong>{filteredMovements.length}</strong> immutable transaction record(s)
           </span>
           <span className="text-[11px] font-mono text-slate-400">
-            Sri Jenukal Steel Depot • Laggere Audit Engine
+            SteelCore Inventory • Immutable Ledger Audit Engine
           </span>
         </div>
       </div>

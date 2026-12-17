@@ -21,7 +21,7 @@ export function FeaturedProducts() {
               Featured Steel Specifications
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              High-frequency structural profiles and fabrication materials stocked at our Laggere depot. Specifications shown below are demonstrative prototypes.
+              High-frequency structural profiles and fabrication materials managed across our warehouse network.
             </p>
           </div>
 

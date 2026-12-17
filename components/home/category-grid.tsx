@@ -18,7 +18,7 @@ export function CategoryGrid() {
               Primary Steel Categories
             </h2>
             <p className="text-sm sm:text-base text-slate-600">
-              Browse standard structural shapes, hollow pipes, solid rods, and flat metal sheets available for retail and wholesale supply at our Laggere depot.
+              Browse standard structural shapes, hollow pipes, solid rods, and flat metal sheets available for retail and wholesale supply across active depots.
             </p>
           </div>
 
