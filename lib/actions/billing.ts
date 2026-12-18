@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentStaffSession } from "@/lib/auth/session";
+import { canManageBilling } from "@/lib/auth/permissions";
 import { BASELINE_CUSTOMERS, BASELINE_PRODUCTS, BASELINE_LOCATIONS } from "@/lib/data/inventory-baseline";
 import {
   calculateMultiWarehouseAllocation,
@@ -271,6 +272,10 @@ export async function getInvoices(filterStatus?: string, search?: string) {
 export async function createInvoice(input: CreateInvoiceInput) {
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+
+  if (configured && (!session || !canManageBilling(session.role))) {
+    return { success: false, error: "Unauthorized. Billing permission is required to create invoices." };
+  }
 
   if (!input.customerId) {
     return { success: false, error: "Please select a customer account." };
@@ -703,6 +708,10 @@ export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ s
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
 
+  if (configured && (!session || !canManageBilling(session.role))) {
+    return { success: false, error: "Unauthorized. Billing permission is required to finalize invoices." };
+  }
+
   if (!configured) {
     const inv = BASELINE_INVOICES.find((i) => i.id === invoiceId);
     if (inv) inv.status = "issued";
@@ -805,7 +814,10 @@ export async function cancelInvoiceAction(
   reason: string = "Admin manual cancellation"
 ): Promise<{ success: boolean; error?: string }> {
   const session = await getCurrentStaffSession();
-  const creatorId = session?.userId || "Admin";
+  if (!session || !canManageBilling(session.role)) {
+    return { success: false, error: "Unauthorized. Billing permission is required to cancel invoices." };
+  }
+  const creatorId = session.userId;
 
   const res = await releaseInvoiceStockAllocations(invoiceId, creatorId, reason);
 
