@@ -1,5 +1,5 @@
 -- ============================================================================
--- SRI JENUKAL STEEL & HARDWARE — CORE DATABASE SCHEMA
+-- UNIVERSAL STEEL ERP — CORE DATABASE SCHEMA
 -- Migration: 20261102000001_core_schema.sql
 -- Description: Creates normalized schema for ERP, product management, 
 --              auditable stock ledger, commercial quotations, billing & audit logs.
@@ -97,11 +97,11 @@ CREATE TABLE IF NOT EXISTS public.user_roles (
 
 CREATE TABLE IF NOT EXISTS public.business_settings (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  business_name TEXT NOT NULL DEFAULT 'Sri Jenukal Steel & Hardware',
+  business_name TEXT NOT NULL DEFAULT 'SteelCore Industrial Systems',
   trade_name TEXT,
   gstin TEXT,
   pan TEXT,
-  address_line1 TEXT NOT NULL DEFAULT 'Near Outer Ring Road, Laggere',
+  address_line1 TEXT NOT NULL DEFAULT 'Plot 14, Industrial Estate, Sector 4',
   address_line2 TEXT,
   city TEXT NOT NULL DEFAULT 'Bengaluru',
   state TEXT NOT NULL DEFAULT 'Karnataka',
