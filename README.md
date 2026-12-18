@@ -1,8 +1,8 @@
-# SteelCore Industrial Systems — Full-Stack Steel Management & Multi-Warehouse ERP
+# ForgeFlow ERP — Steel Distribution & Operations Platform
 
-A full-stack **Steel Trading, Inventory Ledger & Multi-Warehouse Distribution ERP** built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase PostgreSQL**, and **Supabase Auth / Storage**.
+**ForgeFlow ERP** is a full-stack steel trading, inventory ledger, and multi-warehouse distribution platform built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase PostgreSQL**, and **Supabase Auth / Storage**.
 
-Designed to support any steel & hardware distribution business—from counter retail sales and contractor fabricators to multi-warehouse bulk project consignments.
+Designed to support steel and hardware distribution businesses—from counter retail sales and contractor fabricators to multi-warehouse bulk project consignments.
 
 ---
 
