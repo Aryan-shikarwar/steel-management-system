@@ -1,5 +1,5 @@
 -- ==============================================================================
--- SRI JENUKAL STEEL & HARDWARE — SUPABASE MIGRATION 003
+-- UNIVERSAL STEEL ERP — SUPABASE MIGRATION 003
 -- Security Hardened Triggers, Inventory Balances View & Verified Domain Seed Data
 -- Migration: 20261102000003_seed_and_functions.sql
 -- ==============================================================================
@@ -219,7 +219,7 @@ GRANT SELECT ON public.v_inventory_stock_balances TO authenticated;
 -- ------------------------------------------------------------------------------
 
 -- 4.1 Business Settings (Production Bootstrap Shell)
--- Clean structure for Sri Jenukal Steel & Hardware in Laggere.
+-- Clean structure for a configurable steel distribution business.
 -- Verified legal identifiers (GSTIN, PAN) and contact details are left NULL
 -- to be populated securely by the business owner upon verified administration setup.
 INSERT INTO public.business_settings (
@@ -241,12 +241,12 @@ INSERT INTO public.business_settings (
     quotation_prefix
 ) VALUES (
     'b0000000-0000-0000-0000-000000000001',
-    'Sri Jenukal Steel and Hardware',
-    'Sri Jenukal Steel',
+    'SteelCore Industrial Systems',
+    'SteelCore Enterprise',
     NULL, -- To be configured by verified business owner
     NULL, -- To be configured by verified business owner
     'Near Outer Ring Road Junction',
-    'Laggere Industrial Main Road',
+    'Industrial Estate, Sector 4',
     'Bengaluru',
     'Karnataka',
     '560058',
@@ -268,8 +268,8 @@ INSERT INTO public.business_settings (
 -- 4.2 Stock Locations
 INSERT INTO public.stock_locations (id, code, name, location_type, description, is_active)
 VALUES
-    ('a0000000-0000-0000-0000-000000000001', 'LAG-YARD-A', 'Laggere Central Yard', 'outdoor_yard', 'Primary heavy steel storage and loading bay in Laggere', true),
-    ('a0000000-0000-0000-0000-000000000002', 'LAG-SHED-B', 'Laggere Covered Shed B', 'indoor_warehouse', 'Covered storage for bright rods, cold-rolled sheets, and fasteners', true)
+    ('a0000000-0000-0000-0000-000000000001', 'LAG-YARD-A', 'Central Steel Yard A', 'outdoor_yard', 'Primary heavy steel storage and loading bay', true),
+    ('a0000000-0000-0000-0000-000000000002', 'LAG-SHED-B', 'Covered Shed B', 'indoor_warehouse', 'Covered storage for bright rods, cold-rolled sheets, and fasteners', true)
 ON CONFLICT (code) DO NOTHING;
 
 -- 4.3 Product Categories (10 Core Steel Categories)
