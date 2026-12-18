@@ -246,7 +246,9 @@ export async function recordPayment(input: RecordPaymentInput) {
 }
 
 export async function getInvoicePayments(invoiceId: string): Promise<PaymentRecord[]> {
+  const staff = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!staff || !canManageBilling(staff.role))) throw new Error("Unauthorized: billing access required.");
 
   if (!configured) {
     return FALLBACK_PAYMENTS.filter((p) => p.invoice_id === invoiceId);
