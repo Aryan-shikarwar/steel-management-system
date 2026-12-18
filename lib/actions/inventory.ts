@@ -757,7 +757,9 @@ export async function recordStockMovement(input: StockMovementInput) {
 // -----------------------------------------------------------------------------
 
 export async function getSuppliers(search?: string) {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canCreateStockMovement(session.role))) throw new Error("Unauthorized: inventory access required.");
   if (!configured) {
     let list = BASELINE_SUPPLIERS;
     if (search && search.trim()) {
