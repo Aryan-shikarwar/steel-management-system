@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentStaffSession } from "@/lib/auth/session";
+import { canCreateStockMovement, isOwnerOrAdmin } from "@/lib/auth/permissions";
 import {
   BASELINE_PRODUCTS,
   BASELINE_CATEGORIES,
@@ -478,6 +479,10 @@ export async function createProduct(input: CreateProductInput) {
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
 
+  if (configured && (!session || !canCreateStockMovement(session.role))) {
+    return { success: false, error: "Unauthorized. Inventory permission is required to create products." };
+  }
+
   if (!configured) {
     return {
       success: false,
@@ -573,7 +578,11 @@ export async function createProduct(input: CreateProductInput) {
 }
 
 export async function archiveProduct(productId: string, archive: boolean = true) {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !isOwnerOrAdmin(session.role))) {
+    return { success: false, error: "Unauthorized. Only an owner or admin can archive products." };
+  }
   if (!configured) {
     return { success: false, error: "Database not configured. Cannot archive product." };
   }
@@ -606,6 +615,13 @@ export async function recordStockMovement(input: StockMovementInput) {
       success: false,
       error: "Supabase credentials are not configured. Movements cannot be saved to the database.",
     };
+  }
+
+  if (!session || !canCreateStockMovement(session.role)) {
+    return { success: false, error: "Unauthorized. Inventory permission is required to record stock movements." };
+  }
+  if (input.allowNegativeStockOverride && !isOwnerOrAdmin(session.role)) {
+    return { success: false, error: "Only an owner or admin may authorize a negative-stock override." };
   }
 
   // 1. Validate Non-Zero Quantity
@@ -782,6 +798,10 @@ export async function createSupplier(input: {
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
 
+  if (configured && (!session || !canCreateStockMovement(session.role))) {
+    return { success: false, error: "Unauthorized. Inventory permission is required to create suppliers." };
+  }
+
   if (!input.name || !input.name.trim()) {
     return { success: false, error: "Supplier / Mill name is required." };
   }
@@ -860,6 +880,10 @@ export async function createSupplier(input: {
 export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+
+  if (configured && (!session || !canCreateStockMovement(session.role))) {
+    return { success: false, error: "Unauthorized. Inventory permission is required to record purchases." };
+  }
 
   if (!configured) {
     return {
