@@ -111,7 +111,9 @@ export interface CreateProductInput {
 // -----------------------------------------------------------------------------
 
 export async function getInventoryDashboardStats(): Promise<InventoryStats> {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canCreateStockMovement(session.role))) throw new Error("Unauthorized: inventory access required.");
 
   if (!configured) {
     // Calculate baseline figures
