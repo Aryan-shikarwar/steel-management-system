@@ -2,9 +2,9 @@
 -- SteelCore Industrial Systems — Universal Steel ERP Migration 012
 -- Generalize Default Business Settings & Warehouse Location Labels
 -- ============================================================================
--- Non-destructive migration updating starter business_settings and
--- stock_locations display labels from a specific local merchant to universal
--- multi-warehouse steel ERP defaults (while keeping internal UUIDs & codes intact).
+-- Non-destructive migration updates the starter business profile and default
+-- warehouse display labels to generic steel ERP values. Internal UUIDs and
+-- warehouse codes remain unchanged.
 -- ============================================================================
 
 UPDATE public.business_settings
@@ -19,23 +19,27 @@ SET
   invoice_prefix = 'INV-',
   quotation_prefix = 'QTN-',
   updated_at = NOW()
-WHERE business_name ILIKE '%Sri Jenukal%';
+WHERE business_name = 'Sri Jenukal Steel & Hardware'
+   OR business_name = 'Sri Jenukal Steel and Hardware'
+   OR business_name = 'Sri Jenukal Steel';
 
 UPDATE public.stock_locations
 SET
   name = 'Central Steel Yard A',
   description = 'Primary heavy steel storage and loading bay'
-WHERE code = 'LAG-YARD-A' AND name ILIKE '%Laggere%';
+WHERE code = 'LAG-YARD-A'
+  AND name = 'Laggere Central Yard';
 
 UPDATE public.stock_locations
 SET
   name = 'Covered Shed B',
   description = 'Covered storage for bright rods, cold-rolled sheets, and fasteners'
-WHERE code = 'LAG-SHED-B' AND name ILIKE '%Laggere%';
+WHERE code = 'LAG-SHED-B'
+  AND name = 'Laggere Covered Shed B';
 
 UPDATE public.stock_locations
 SET
   name = 'Regional Warehouse C',
   description = 'Regional satellite warehouse for secondary stock and quick dispatch'
-WHERE code = 'PEE-WH-C' AND name ILIKE '%Peenya%';
-
+WHERE code = 'PEE-WH-C'
+  AND name = 'Peenya Regional Warehouse C';
