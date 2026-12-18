@@ -1,16 +1,16 @@
 /**
- * Centralized site configuration for SteelCore Industrial ERP.
+ * Centralized site configuration for ForgeFlow ERP.
  * Configurable template designed for steel suppliers, stockholders, and trading enterprises.
  */
 
 export const siteConfig = {
-  name: "SteelCore Industrial Systems",
-  shortName: "SteelCore",
-  initials: "SC",
-  tagline: "Steel That Builds Stronger Foundations.",
+  name: "ForgeFlow ERP",
+  shortName: "ForgeFlow",
+  initials: "FF",
+  tagline: "Powering Every Link in the Steel Supply Chain.",
   description:
     "End-to-end steel trading, structural inventory management, multi-warehouse dispatch, and GST billing platform for steel distributors and hardware suppliers.",
-  url: "https://steelcore-erp.example.com",
+  url: "https://forgeflow-erp.example.com",
 
   contact: {
     address: {
@@ -60,7 +60,7 @@ export const siteConfig = {
   businessDetails: {
     natureOfBusiness: "Retailer, Wholesaler & Project Supplier of Structural Steel & Industrial Hardware",
     location: "Industrial Estate, Sector 4",
-    phaseNotice: "Full-Stack Steel Management & Multi-Warehouse ERP Platform.",
+    phaseNotice: "ForgeFlow ERP — Steel Distribution & Operations Platform.",
   },
 
   navigation: [
