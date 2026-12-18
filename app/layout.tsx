@@ -5,7 +5,7 @@ import { PublicShell } from "@/components/layout/public-shell";
 
 export const metadata: Metadata = {
   title: {
-    default: `${siteConfig.name} | Steel Management & Inventory ERP`,
+    default: `${siteConfig.name} | Steel Distribution & Inventory ERP`,
     template: `%s | ${siteConfig.name}`,
   },
   description: siteConfig.description,
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     "Hexagon Rods Bright Bars",
     "Multi-Warehouse Steel Billing",
   ],
-  authors: [{ name: "SteelCore Industrial Systems" }],
+  authors: [{ name: "ForgeFlow ERP" }],
   openGraph: {
     title: siteConfig.name,
     description: siteConfig.description,
