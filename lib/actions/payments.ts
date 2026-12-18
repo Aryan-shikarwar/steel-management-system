@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentStaffSession } from "@/lib/auth/session";
+import { canManageBilling } from "@/lib/auth/permissions";
 import { PaymentMode } from "@/types/database.types";
 
 export interface RecordPaymentInput {
@@ -73,8 +74,8 @@ let FALLBACK_PAYMENTS: PaymentRecord[] = [
 
 export async function recordPayment(input: RecordPaymentInput) {
   const staff = await getCurrentStaffSession();
-  if (!staff && isSupabaseConfigured()) {
-    return { success: false, error: "Unauthorized. Staff session required to record payments." };
+  if (isSupabaseConfigured() && (!staff || !canManageBilling(staff.role))) {
+    return { success: false, error: "Unauthorized. Billing permission is required to record payments." };
   }
 
   const { invoiceId, amount, paymentMode, referenceNumber, notes } = input;
@@ -245,7 +246,9 @@ export async function recordPayment(input: RecordPaymentInput) {
 }
 
 export async function getInvoicePayments(invoiceId: string): Promise<PaymentRecord[]> {
+  const staff = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!staff || !canManageBilling(staff.role))) throw new Error("Unauthorized: billing access required.");
 
   if (!configured) {
     return FALLBACK_PAYMENTS.filter((p) => p.invoice_id === invoiceId);
@@ -278,7 +281,9 @@ export async function getInvoicePayments(invoiceId: string): Promise<PaymentReco
 }
 
 export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
+  const staff = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!staff || !canManageBilling(staff.role))) throw new Error("Unauthorized: billing access required.");
 
   if (!configured) {
     const sampleItems: OutstandingInvoiceItem[] = [

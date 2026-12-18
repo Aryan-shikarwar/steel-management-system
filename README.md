@@ -1,5 +1,7 @@
 # SteelCore Industrial Systems — Full-Stack Steel Management & Multi-Warehouse ERP
 
+**Live demo:** [SteelCore demo](https://steelcore-erp-two.vercel.app/)
+
 A full-stack **Steel Trading, Inventory Ledger & Multi-Warehouse Distribution ERP** built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase PostgreSQL**, and **Supabase Auth / Storage**.
 
 Designed to support any steel & hardware distribution business—from counter retail sales and contractor fabricators to multi-warehouse bulk project consignments.
@@ -43,6 +45,37 @@ Designed to support any steel & hardware distribution business—from counter re
 ---
 
 ## Local Setup
+
+Requirements: Node.js 20+ and npm.
+
+```bash
+git clone https://github.com/Aryan-shikarwar/steel-management-system.git
+cd steel-management-system
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+Configure the Supabase URL and anon key for the application. The service-role key, backup encryption key, cron secret, Cloudflare R2 credentials, and WhatsApp access token are server-only secrets; keep them in the deployment secret manager and never commit them.
+
+Apply database migrations only after reviewing the SQL and confirming the target Supabase project. The backup endpoint intentionally fails closed when `CRON_SECRET` is absent, and backup encryption requires `BACKUP_ENCRYPTION_KEY`. Changing or losing the encryption key can make existing archives undecryptable.
+
+## Validation
+
+```bash
+npm run lint
+npm run build
+```
+
+The repository CI workflow runs lint and a production build on pull requests. These checks do not replace end-to-end verification against a disposable Supabase project, especially for invoice finalization, concurrent stock movements, payment reconciliation, RLS policies, and backup restoration.
+
+## Production-readiness notes
+
+- Inventory and billing actions require server-derived staff sessions and role permissions; database RLS remains a second enforcement layer.
+- The immutable stock ledger and multi-warehouse allocation logic must be validated with real concurrent database transactions before production claims are made.
+- Local baseline data is intended for development/preview use, not as a substitute for a configured production database.
+- Backup encryption and remote storage require explicit secret configuration and a successful restore drill.
+
 
 1. **Install dependencies:**
    ```bash

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentStaffSession } from "@/lib/auth/session";
+import { canCreateStockMovement, canManageBilling } from "@/lib/auth/permissions";
 import { BASELINE_CUSTOMERS, BASELINE_PRODUCTS, BASELINE_LOCATIONS } from "@/lib/data/inventory-baseline";
 import {
   calculateMultiWarehouseAllocation,
@@ -168,7 +169,9 @@ const BASELINE_INVOICES: BaselineInvoice[] = [
 ];
 
 export async function getInvoices(filterStatus?: string, search?: string) {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canManageBilling(session.role))) throw new Error("Unauthorized: billing access required.");
 
   if (!configured) {
     let list = BASELINE_INVOICES;
@@ -271,6 +274,10 @@ export async function getInvoices(filterStatus?: string, search?: string) {
 export async function createInvoice(input: CreateInvoiceInput) {
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+
+  if (configured && (!session || !canManageBilling(session.role))) {
+    return { success: false, error: "Unauthorized. Billing permission is required to create invoices." };
+  }
 
   if (!input.customerId) {
     return { success: false, error: "Please select a customer account." };
@@ -548,7 +555,9 @@ export async function createInvoice(input: CreateInvoiceInput) {
 }
 
 export async function getInvoiceById(id: string): Promise<BaselineInvoice | null> {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canManageBilling(session.role))) throw new Error("Unauthorized: billing access required.");
   if (!configured) {
     const found = BASELINE_INVOICES.find((inv) => inv.id === id);
     return found || null;
@@ -672,6 +681,8 @@ export async function getInvoiceById(id: string): Promise<BaselineInvoice | null
  * Preview available stock per warehouse for a specific variant.
  */
 export async function getVariantWarehouseStockAction(variantId: string): Promise<WarehouseStockDetail[]> {
+  const session = await getCurrentStaffSession();
+  if (isSupabaseConfigured() && (!session || !canCreateStockMovement(session.role))) throw new Error("Unauthorized: inventory access required.");
   return await getWarehouseStockForVariant(variantId);
 }
 
@@ -686,6 +697,8 @@ export async function calculateAllocationAction(
     manualAllocations?: Array<{ locationId: string; quantity: number }>;
   }>
 ) {
+  const session = await getCurrentStaffSession();
+  if (isSupabaseConfigured() && (!session || !canManageBilling(session.role))) throw new Error("Unauthorized: billing access required.");
   return await calculateMultiWarehouseAllocation(items);
 }
 
@@ -693,6 +706,8 @@ export async function calculateAllocationAction(
  * Retrieve internal warehouse dispatch breakdown for an invoice.
  */
 export async function getInvoiceInternalDispatch(invoiceId: string): Promise<InternalDispatchItem[]> {
+  const session = await getCurrentStaffSession();
+  if (isSupabaseConfigured() && (!session || (!canManageBilling(session.role) && !canCreateStockMovement(session.role)))) throw new Error("Unauthorized: dispatch access required.");
   return await getInvoiceInternalDispatchDetails(invoiceId);
 }
 
@@ -702,6 +717,10 @@ export async function getInvoiceInternalDispatch(invoiceId: string): Promise<Int
 export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ success: boolean; error?: string }> {
   const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+
+  if (configured && (!session || !canManageBilling(session.role))) {
+    return { success: false, error: "Unauthorized. Billing permission is required to finalize invoices." };
+  }
 
   if (!configured) {
     const inv = BASELINE_INVOICES.find((i) => i.id === invoiceId);
@@ -805,7 +824,10 @@ export async function cancelInvoiceAction(
   reason: string = "Admin manual cancellation"
 ): Promise<{ success: boolean; error?: string }> {
   const session = await getCurrentStaffSession();
-  const creatorId = session?.userId || "Admin";
+  if (!session || !canManageBilling(session.role)) {
+    return { success: false, error: "Unauthorized. Billing permission is required to cancel invoices." };
+  }
+  const creatorId = session.userId;
 
   const res = await releaseInvoiceStockAllocations(invoiceId, creatorId, reason);
 

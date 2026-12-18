@@ -10,10 +10,10 @@ const DEFAULT_KEY_SALT = "steelcore-erp-backup-salt-v1";
  * Derives a standard 256-bit cryptographic key from BACKUP_ENCRYPTION_KEY or a secure fallback.
  */
 export function getDerivedEncryptionKey(userKey?: string): Buffer {
-  const secret =
-    userKey ||
-    process.env.BACKUP_ENCRYPTION_KEY ||
-    "steelcore-erp-internal-encryption-key-do-not-share-32b";
+  const secret = userKey || process.env.BACKUP_ENCRYPTION_KEY;
+  if (!secret || secret.length < 32) {
+    throw new Error("BACKUP_ENCRYPTION_KEY must be configured and contain at least 32 characters.");
+  }
   return crypto.scryptSync(secret, DEFAULT_KEY_SALT, 32);
 }
 
