@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentStaffSession } from "@/lib/auth/session";
-import { canManageBilling } from "@/lib/auth/permissions";
+import { canCreateStockMovement, canManageBilling } from "@/lib/auth/permissions";
 import { BASELINE_CUSTOMERS, BASELINE_PRODUCTS, BASELINE_LOCATIONS } from "@/lib/data/inventory-baseline";
 import {
   calculateMultiWarehouseAllocation,
@@ -555,7 +555,9 @@ export async function createInvoice(input: CreateInvoiceInput) {
 }
 
 export async function getInvoiceById(id: string): Promise<BaselineInvoice | null> {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canManageBilling(session.role))) throw new Error("Unauthorized: billing access required.");
   if (!configured) {
     const found = BASELINE_INVOICES.find((inv) => inv.id === id);
     return found || null;
