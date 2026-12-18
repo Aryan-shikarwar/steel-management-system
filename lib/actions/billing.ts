@@ -679,6 +679,8 @@ export async function getInvoiceById(id: string): Promise<BaselineInvoice | null
  * Preview available stock per warehouse for a specific variant.
  */
 export async function getVariantWarehouseStockAction(variantId: string): Promise<WarehouseStockDetail[]> {
+  const session = await getCurrentStaffSession();
+  if (isSupabaseConfigured() && (!session || !canCreateStockMovement(session.role))) throw new Error("Unauthorized: inventory access required.");
   return await getWarehouseStockForVariant(variantId);
 }
 
