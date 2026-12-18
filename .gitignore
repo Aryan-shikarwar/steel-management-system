@@ -31,3 +31,10 @@ next-env.d.ts
 
 .vercel
 .env*
+
+# Local encrypted backup files
+.backup-vault/
+
+# Local environment files
+.env.local
+.env.*.local
