@@ -169,7 +169,9 @@ const BASELINE_INVOICES: BaselineInvoice[] = [
 ];
 
 export async function getInvoices(filterStatus?: string, search?: string) {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canManageBilling(session.role))) throw new Error("Unauthorized: billing access required.");
 
   if (!configured) {
     let list = BASELINE_INVOICES;
