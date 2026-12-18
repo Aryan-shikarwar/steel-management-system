@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { getCurrentStaffSession } from "@/lib/auth/session";
+import { canManageBilling } from "@/lib/auth/permissions";
 import { PaymentMode } from "@/types/database.types";
 
 export interface RecordPaymentInput {
@@ -73,8 +74,8 @@ let FALLBACK_PAYMENTS: PaymentRecord[] = [
 
 export async function recordPayment(input: RecordPaymentInput) {
   const staff = await getCurrentStaffSession();
-  if (!staff && isSupabaseConfigured()) {
-    return { success: false, error: "Unauthorized. Staff session required to record payments." };
+  if (isSupabaseConfigured() && (!staff || !canManageBilling(staff.role))) {
+    return { success: false, error: "Unauthorized. Billing permission is required to record payments." };
   }
 
   const { invoiceId, amount, paymentMode, referenceNumber, notes } = input;
