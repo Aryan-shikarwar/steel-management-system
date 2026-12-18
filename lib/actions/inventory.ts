@@ -370,7 +370,9 @@ function getInventoryDashboardStatsFallback(): InventoryStats {
 // -----------------------------------------------------------------------------
 
 export async function getInventoryProducts(filterCategory?: string, search?: string) {
+  const session = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!session || !canCreateStockMovement(session.role))) throw new Error("Unauthorized: inventory access required.");
 
   if (!configured) {
     let list = BASELINE_PRODUCTS;
