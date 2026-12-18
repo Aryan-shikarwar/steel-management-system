@@ -695,6 +695,8 @@ export async function calculateAllocationAction(
     manualAllocations?: Array<{ locationId: string; quantity: number }>;
   }>
 ) {
+  const session = await getCurrentStaffSession();
+  if (isSupabaseConfigured() && (!session || !canManageBilling(session.role))) throw new Error("Unauthorized: billing access required.");
   return await calculateMultiWarehouseAllocation(items);
 }
 
