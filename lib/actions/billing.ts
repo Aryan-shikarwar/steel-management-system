@@ -704,6 +704,8 @@ export async function calculateAllocationAction(
  * Retrieve internal warehouse dispatch breakdown for an invoice.
  */
 export async function getInvoiceInternalDispatch(invoiceId: string): Promise<InternalDispatchItem[]> {
+  const session = await getCurrentStaffSession();
+  if (isSupabaseConfigured() && (!session || (!canManageBilling(session.role) && !canCreateStockMovement(session.role)))) throw new Error("Unauthorized: dispatch access required.");
   return await getInvoiceInternalDispatchDetails(invoiceId);
 }
 
