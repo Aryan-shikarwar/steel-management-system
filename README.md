@@ -1,5 +1,7 @@
 # SteelCore Industrial Systems — Full-Stack Steel Management & Multi-Warehouse ERP
 
+**Live demo:** [SteelCore demo](https://steelcore-erp-two.vercel.app/)
+
 A full-stack **Steel Trading, Inventory Ledger & Multi-Warehouse Distribution ERP** built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase PostgreSQL**, and **Supabase Auth / Storage**.
 
 Designed to support any steel & hardware distribution business—from counter retail sales and contractor fabricators to multi-warehouse bulk project consignments.
