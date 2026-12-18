@@ -281,7 +281,9 @@ export async function getInvoicePayments(invoiceId: string): Promise<PaymentReco
 }
 
 export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
+  const staff = await getCurrentStaffSession();
   const configured = isSupabaseConfigured();
+  if (configured && (!staff || !canManageBilling(staff.role))) throw new Error("Unauthorized: billing access required.");
 
   if (!configured) {
     const sampleItems: OutstandingInvoiceItem[] = [
