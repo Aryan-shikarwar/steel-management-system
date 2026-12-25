@@ -1,9 +1,20 @@
 import { createClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { validateImageUploadMeta } from "@/lib/validations/schemas";
 
 export async function uploadProductImage(
   file: File
 ): Promise<{ success: boolean; publicUrl?: string; error?: string }> {
+  const validation = validateImageUploadMeta({
+    name: file.name,
+    type: file.type,
+    size: file.size,
+  });
+
+  if (!validation.valid) {
+    return { success: false, error: validation.error };
+  }
+
   if (!isSupabaseConfigured()) {
     // When Supabase is unconfigured, create local data URL preview for seamless UI experience
     return new Promise((resolve) => {
@@ -23,16 +34,13 @@ export async function uploadProductImage(
 
   try {
     const supabase = createClient();
-    const fileExt = file.name.split(".").pop();
-    const cleanFileName = file.name
-      .replace(/[^a-zA-Z0-9]/g, "-")
-      .toLowerCase();
-    const filePath = `products/${Date.now()}-${cleanFileName}.${fileExt}`;
+    const filePath = `products/${Date.now()}-${validation.baseName}.${validation.extension}`;
 
     const { error: uploadError } = await supabase.storage
       .from("product-images")
       .upload(filePath, file, {
         cacheControl: "3600",
+        contentType: file.type,
         upsert: false,
       });
 
@@ -48,11 +56,14 @@ export async function uploadProductImage(
       success: true,
       publicUrl: data.publicUrl,
     };
-  } catch (err: any) {
+  } catch (err: unknown) {
     console.error("Storage upload error:", err);
     return {
       success: false,
-      error: err?.message || "Failed to upload image to Supabase Storage.",
+      error:
+        err instanceof Error
+          ? err.message
+          : "Failed to upload image to Supabase Storage.",
     };
   }
 }

@@ -32,14 +32,19 @@ import {
 export default function AdminDashboardPage() {
   const [stats, setStats] = useState<InventoryStats | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const loadStats = async () => {
     setLoading(true);
+    setLoadError(null);
     try {
       const data = await getInventoryDashboardStats();
       setStats(data);
     } catch (err) {
       console.error("Dashboard error:", err);
+      setLoadError(
+        err instanceof Error ? err.message : "Failed to load dashboard statistics."
+      );
     } finally {
       setLoading(false);
     }
@@ -87,6 +92,25 @@ export default function AdminDashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* Loading / Error State */}
+        {loading && !stats && (
+          <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-500">
+            Loading live operational metrics...
+          </div>
+        )}
+        {loadError && (
+          <div className="p-3 bg-red-50 rounded border border-red-200 text-xs text-red-800 flex items-center justify-between gap-2">
+            <span>{loadError}</span>
+            <button
+              type="button"
+              onClick={loadStats}
+              className="font-semibold underline hover:text-red-950"
+            >
+              Retry
+            </button>
+          </div>
+        )}
 
         {/* Backend Status Notice */}
         {stats && !stats.isConfigured && (

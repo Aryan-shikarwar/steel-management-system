@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canManageSettings } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
+import { isValidEmail, isValidGstin, isValidPan, parseTaxRate } from "@/lib/validations/schemas";
 
 export interface BusinessSettingsData {
   id?: string;
@@ -45,6 +48,7 @@ const DEFAULT_SETTINGS: BusinessSettingsData = {
 };
 
 export async function getBusinessSettings() {
+  await requireStaffAccess(undefined, "Authentication required to view business settings.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -59,7 +63,10 @@ export async function getBusinessSettings() {
       .limit(1)
       .maybeSingle();
 
-    if (error || !data) {
+    if (error) {
+      throw error;
+    }
+    if (!data) {
       return { settings: DEFAULT_SETTINGS, isConfigured: true };
     }
 
@@ -77,7 +84,10 @@ export async function getBusinessSettings() {
       primaryPhone: data.primary_phone || "",
       whatsappNumber: data.whatsapp_number || "",
       email: data.email || "",
-      defaultTaxRate: Number(data.default_tax_rate || 18.0),
+      defaultTaxRate:
+        data.default_tax_rate === null || data.default_tax_rate === undefined
+          ? 18.0
+          : Number(data.default_tax_rate),
       invoicePrefix: data.invoice_prefix || DEFAULT_SETTINGS.invoicePrefix,
       quotationPrefix: data.quotation_prefix || DEFAULT_SETTINGS.quotationPrefix,
       staffDiscountLimitPercent: 5.0,
@@ -86,23 +96,37 @@ export async function getBusinessSettings() {
     return { settings: s, isConfigured: true };
   } catch (err) {
     console.error("Error reading business settings:", err);
-    return { settings: DEFAULT_SETTINGS, isConfigured: false };
+    return { settings: DEFAULT_SETTINGS, isConfigured: true };
   }
 }
 
 export async function updateBusinessSettings(input: BusinessSettingsData) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canManageSettings,
+    "Unauthorized. Only owners or administrators can update business settings."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.businessName || !input.businessName.trim()) {
     return { success: false, error: "Legal business name is required." };
   }
 
-  if (input.gstin && input.gstin.trim()) {
-    const cleanGstin = input.gstin.trim().toUpperCase();
-    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(cleanGstin)) {
-      return { success: false, error: "Invalid GSTIN format. Expected 15-character Indian GST format (e.g., 29ABCDE1234F1Z5)." };
-    }
+  if (input.gstin && input.gstin.trim() && !isValidGstin(input.gstin)) {
+    return { success: false, error: "Invalid GSTIN format. Expected 15-character Indian GST format (e.g., 29ABCDE1234F1Z5)." };
+  }
+  if (input.pan && input.pan.trim() && !isValidPan(input.pan)) {
+    return { success: false, error: "Invalid PAN format. Expected 10-character Indian PAN format." };
+  }
+  if (input.email && input.email.trim() && !isValidEmail(input.email)) {
+    return { success: false, error: "Please provide a valid email address." };
+  }
+  const parsedTaxRate = parseTaxRate(input.defaultTaxRate, 18.0);
+  if (parsedTaxRate === null) {
+    return { success: false, error: "Default tax rate must be between 0% and 100%." };
   }
 
   if (!configured) {
@@ -125,7 +149,7 @@ export async function updateBusinessSettings(input: BusinessSettingsData) {
       primary_phone: input.primaryPhone?.trim() || null,
       whatsapp_number: input.whatsappNumber?.trim() || null,
       email: input.email?.trim() || null,
-      default_tax_rate: input.defaultTaxRate || 18.0,
+      default_tax_rate: parsedTaxRate,
       invoice_prefix: input.invoicePrefix.trim(),
       quotation_prefix: input.quotationPrefix.trim(),
       updated_by: session?.userId || null,
@@ -155,8 +179,8 @@ export async function updateBusinessSettings(input: BusinessSettingsData) {
 
     revalidatePath("/admin/settings");
     return { success: true, isConfigured: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to update business settings." };
+  } catch (err: unknown) {
+    return { success: false, error: toUserMessage(err, "Failed to update business settings.") };
   }
 }
 

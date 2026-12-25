@@ -92,7 +92,7 @@ export default function AdminLayout({
   return (
     <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row font-sans">
       {/* Mobile Top Header for Admin */}
-      <div className="md:hidden bg-steel-navy text-white p-4 flex items-center justify-between border-b border-steel-graphite">
+      <div className="md:hidden print:hidden bg-steel-navy text-white p-4 flex items-center justify-between border-b border-steel-graphite">
         <div className="flex items-center space-x-2">
           <div className="w-8 h-8 rounded bg-steel-yellow text-steel-navy font-bold flex items-center justify-center text-sm">
             SC
@@ -113,7 +113,7 @@ export default function AdminLayout({
       {/* Admin Sidebar Navigation */}
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 bg-steel-navy text-slate-300 flex flex-col justify-between border-r border-steel-graphite transition-transform duration-200 md:static md:translate-x-0",
+          "fixed inset-y-0 left-0 z-50 w-64 bg-steel-navy text-slate-300 flex flex-col justify-between border-r border-steel-graphite transition-transform duration-200 md:static md:translate-x-0 print:hidden",
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         )}
       >
@@ -191,15 +191,17 @@ export default function AdminLayout({
       </aside>
 
       {/* Main Admin Content Container */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto print:overflow-visible">
         {/* Top Admin Bar */}
-        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between">
+        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between print:hidden">
           <div className="flex items-center gap-3">
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
               Module:
             </span>
             <span className="text-sm font-extrabold text-steel-navy">
-              {erpNavItems.find((n) => n.href === pathname)?.title || "Administration"}
+              {erpNavItems
+                .filter((n) => (n.href === "/admin" ? pathname === "/admin" : pathname === n.href || pathname.startsWith(`${n.href}/`)))
+                .sort((a, b) => b.href.length - a.href.length)[0]?.title || "Administration"}
             </span>
           </div>
 

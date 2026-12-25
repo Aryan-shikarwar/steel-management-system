@@ -120,6 +120,28 @@ function createSigV4Headers(
 /**
  * Uploads an encrypted backup archive to Cloudflare R2 bucket.
  */
+function resolveVaultPath(vaultDir: string, key: string): string {
+  const encodedName = Buffer.from(key, "utf-8").toString("base64url");
+  const resolvedVault = path.resolve(vaultDir);
+  const targetPath = path.resolve(resolvedVault, encodedName);
+  if (!targetPath.startsWith(`${resolvedVault}${path.sep}`)) {
+    throw new Error("Invalid backup key path.");
+  }
+  return targetPath;
+}
+
+function decodeXmlEntities(value: string): string {
+  return value
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'");
+}
+
+/**
+ * Uploads an encrypted backup buffer to Cloudflare R2 (or local secure vault fallback if unconfigured).
+ */
 export async function uploadToR2(
   key: string,
   buffer: Buffer,
@@ -131,11 +153,16 @@ export async function uploadToR2(
     // Write to local secure vault in development / test mode
     try {
       const vaultDir = ensureLocalVault();
-      const targetPath = path.join(vaultDir, key.replace(/\//g, "_"));
+      const targetPath = resolveVaultPath(vaultDir, key);
       fs.writeFileSync(targetPath, buffer);
       return { success: true, key, size: buffer.length };
-    } catch (err: any) {
-      return { success: false, key, size: 0, error: err.message };
+    } catch (err: unknown) {
+      return {
+        success: false,
+        key,
+        size: 0,
+        error: err instanceof Error ? err.message : "Failed to write local backup archive.",
+      };
     }
   }
 
@@ -174,7 +201,7 @@ export async function downloadFromR2(key: string): Promise<Buffer> {
 
   if (!config.isConfigured) {
     const vaultDir = ensureLocalVault();
-    const targetPath = path.join(vaultDir, key.replace(/\//g, "_"));
+    const targetPath = resolveVaultPath(vaultDir, key);
     if (!fs.existsSync(targetPath)) {
       throw new Error(`Backup object "${key}" not found in local vault.`);
     }
@@ -203,14 +230,22 @@ export async function listR2Backups(prefix?: string): Promise<R2ObjectItem[]> {
   if (!config.isConfigured) {
     const vaultDir = ensureLocalVault();
     const files = fs.readdirSync(vaultDir);
-    return files.map((f) => {
-      const stat = fs.statSync(path.join(vaultDir, f));
-      return {
-        key: f.replace(/_/g, "/"),
-        size: stat.size,
-        lastModified: stat.mtime.toISOString(),
-      };
-    });
+    return files
+      .map((f) => {
+        const stat = fs.statSync(path.join(vaultDir, f));
+        let decodedKey = f;
+        try {
+          decodedKey = Buffer.from(f, "base64url").toString("utf-8");
+        } catch {
+          decodedKey = f;
+        }
+        return {
+          key: decodedKey,
+          size: stat.size,
+          lastModified: stat.mtime.toISOString(),
+        };
+      })
+      .filter((item) => (!prefix ? true : item.key.startsWith(prefix)));
   }
 
   try {
@@ -239,7 +274,7 @@ export async function listR2Backups(prefix?: string): Promise<R2ObjectItem[]> {
 
       if (keyMatch && sizeMatch) {
         items.push({
-          key: keyMatch[1],
+          key: decodeXmlEntities(keyMatch[1]),
           size: parseInt(sizeMatch[1], 10),
           lastModified: modMatch ? modMatch[1] : new Date().toISOString(),
         });
@@ -260,7 +295,7 @@ export async function deleteFromR2(key: string): Promise<boolean> {
 
   if (!config.isConfigured) {
     const vaultDir = ensureLocalVault();
-    const targetPath = path.join(vaultDir, key.replace(/\//g, "_"));
+    const targetPath = resolveVaultPath(vaultDir, key);
     if (fs.existsSync(targetPath)) {
       fs.unlinkSync(targetPath);
       return true;

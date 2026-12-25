@@ -1,9 +1,21 @@
 // app/api/cron/backup/route.ts
+import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { runAutomatedDailyBackup } from "@/lib/backup/engine";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // 5 minutes execution window for backups
+
+function isValidBearerToken(authHeader: string | null, expectedSecret: string): boolean {
+  if (!authHeader) return false;
+  const expected = `Bearer ${expectedSecret}`;
+  const providedBuf = Buffer.from(authHeader, "utf-8");
+  const expectedBuf = Buffer.from(expected, "utf-8");
+  if (providedBuf.length !== expectedBuf.length) {
+    return false;
+  }
+  return crypto.timingSafeEqual(providedBuf, expectedBuf);
+}
 
 export async function GET(req: NextRequest) {
   return handleBackupExecution(req);
@@ -14,11 +26,11 @@ export async function POST(req: NextRequest) {
 }
 
 async function handleBackupExecution(req: NextRequest) {
-  // Authorization check for cron scheduler
+  // Fail closed when CRON_SECRET is missing or bearer token does not match
   const authHeader = req.headers.get("authorization");
-  const cronSecret = process.env.CRON_SECRET;
+  const cronSecret = process.env.CRON_SECRET?.trim();
 
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || !isValidBearerToken(authHeader, cronSecret)) {
     return NextResponse.json(
       { error: "Unauthorized. Valid CRON_SECRET bearer token required." },
       { status: 401 }
@@ -55,11 +67,12 @@ async function handleBackupExecution(req: NextRequest) {
       },
       { status: isSuccess ? 200 : 500 }
     );
-  } catch (err: any) {
+  } catch (err) {
+    console.error("Automated backup execution failed:", err);
     return NextResponse.json(
       {
         success: false,
-        error: err.message || "Automated daily backup job failed.",
+        error: "Automated daily backup job failed.",
       },
       { status: 500 }
     );

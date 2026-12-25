@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canManageBilling } from "@/lib/auth/permissions";
+import { isValidUuid } from "@/lib/validations/schemas";
 import {
   sendWhatsAppTemplate,
   getWhatsAppConfig,
@@ -37,25 +39,37 @@ export async function dispatchWhatsAppInvoice(
   invoiceId: string,
   options?: { testMode?: boolean }
 ): Promise<WhatsAppDispatchResponse> {
-  const staff = await getCurrentStaffSession();
-  if (!staff && isSupabaseConfigured()) {
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to send WhatsApp invoices."
+  );
+  if (!auth.ok) {
     return {
       success: false,
       configured: false,
       status: "failed",
-      error: "Unauthorized. Staff session required to send WhatsApp invoices.",
+      error: auth.error,
     };
   }
-
-  const configured = isSupabaseConfigured();
+  const staff = auth.session;
+  const configured = auth.isConfigured;
   const config = getWhatsAppConfig();
-  const adminClient = createAdminClient();
 
   let invoice: any = null;
   let customer: any = null;
 
   if (configured) {
-    const { data: invData } = await adminClient
+    if (!isValidUuid(invoiceId)) {
+      return {
+        success: false,
+        configured: config.isConfigured,
+        status: "failed",
+        error: "Invalid invoice identifier.",
+      };
+    }
+
+    const supabase = await createServerSupabaseClient();
+    const { data: invData, error: invErr } = await supabase
       .from("invoices")
       .select(`
         id,
@@ -70,14 +84,17 @@ export async function dispatchWhatsAppInvoice(
       .eq("id", invoiceId)
       .maybeSingle();
 
-    if (invData) {
-      invoice = invData;
-      customer = invData.customers;
+    if (invErr || !invData) {
+      return {
+        success: false,
+        configured: config.isConfigured,
+        status: "failed",
+        error: invErr ? invErr.message : "Invoice not found.",
+      };
     }
-  }
-
-  // Fallback data if local testing or invoice not found
-  if (!invoice) {
+    invoice = invData;
+    customer = invData.customers;
+  } else {
     invoice = {
       id: invoiceId,
       invoice_number: "INV-2026-001",
@@ -124,7 +141,8 @@ export async function dispatchWhatsAppInvoice(
   // Log message attempt to whatsapp_logs table
   if (configured) {
     try {
-      await adminClient.from("whatsapp_logs").insert({
+      const supabase = await createServerSupabaseClient();
+      await supabase.from("whatsapp_logs").insert({
         invoice_id: invoice.id,
         customer_id: invoice.customer_id,
         phone_number: cleanPhoneNumber(recipientPhone),
@@ -137,7 +155,7 @@ export async function dispatchWhatsAppInvoice(
         sent_by: staff?.userId || null,
       });
     } catch (e) {
-      // Non-blocking log error
+      console.error("Failed to log WhatsApp invoice dispatch:", e);
     }
   }
 
@@ -158,25 +176,37 @@ export async function dispatchWhatsAppPaymentReminder(
   invoiceId: string,
   options?: { testMode?: boolean; force?: boolean }
 ): Promise<WhatsAppDispatchResponse> {
-  const staff = await getCurrentStaffSession();
-  if (!staff && isSupabaseConfigured()) {
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to send payment reminders."
+  );
+  if (!auth.ok) {
     return {
       success: false,
       configured: false,
       status: "failed",
-      error: "Unauthorized. Staff session required to send WhatsApp payment reminders.",
+      error: auth.error,
     };
   }
-
-  const configured = isSupabaseConfigured();
+  const staff = auth.session;
+  const configured = auth.isConfigured;
   const config = getWhatsAppConfig();
-  const adminClient = createAdminClient();
 
   let invoice: any = null;
   let customer: any = null;
 
   if (configured) {
-    const { data: invData } = await adminClient
+    if (!isValidUuid(invoiceId)) {
+      return {
+        success: false,
+        configured: config.isConfigured,
+        status: "failed",
+        error: "Invalid invoice identifier.",
+      };
+    }
+
+    const supabase = await createServerSupabaseClient();
+    const { data: invData, error: invErr } = await supabase
       .from("invoices")
       .select(`
         id,
@@ -193,13 +223,17 @@ export async function dispatchWhatsAppPaymentReminder(
       .eq("id", invoiceId)
       .maybeSingle();
 
-    if (invData) {
-      invoice = invData;
-      customer = invData.customers;
+    if (invErr || !invData) {
+      return {
+        success: false,
+        configured: config.isConfigured,
+        status: "failed",
+        error: invErr ? invErr.message : "Invoice not found.",
+      };
     }
-  }
-
-  if (!invoice) {
+    invoice = invData;
+    customer = invData.customers;
+  } else {
     invoice = {
       id: invoiceId,
       invoice_number: "INV-2026-004",
@@ -228,8 +262,9 @@ export async function dispatchWhatsAppPaymentReminder(
 
   // Duplicate reminder safety: Check if reminder was already sent in the last 24 hours
   if (configured && !options?.force) {
+    const supabase = await createServerSupabaseClient();
     const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    const { data: recentReminder } = await adminClient
+    const { data: recentReminder } = await supabase
       .from("whatsapp_logs")
       .select("id, sent_at")
       .eq("invoice_id", invoice.id)
@@ -284,7 +319,8 @@ export async function dispatchWhatsAppPaymentReminder(
   // Log reminder attempt in whatsapp_logs
   if (configured) {
     try {
-      await adminClient.from("whatsapp_logs").insert({
+      const supabase = await createServerSupabaseClient();
+      await supabase.from("whatsapp_logs").insert({
         invoice_id: invoice.id,
         customer_id: invoice.customer_id,
         phone_number: cleanPhoneNumber(recipientPhone),
@@ -297,7 +333,7 @@ export async function dispatchWhatsAppPaymentReminder(
         sent_by: staff?.userId || null,
       });
     } catch (e) {
-      // Non-blocking log error
+      console.error("Failed to log WhatsApp payment reminder:", e);
     }
   }
 
@@ -315,19 +351,28 @@ export async function dispatchWhatsAppPaymentReminder(
 }
 
 export async function getInvoiceWhatsAppLogs(invoiceId: string) {
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to view WhatsApp logs."
+  );
   const configured = isSupabaseConfigured();
-  if (!configured) return [];
+  if (!configured || !isValidUuid(invoiceId)) return [];
 
   try {
-    const adminClient = createAdminClient();
-    const { data } = await adminClient
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
       .from("whatsapp_logs")
       .select("*")
       .eq("invoice_id", invoiceId)
       .order("sent_at", { ascending: false });
 
+    if (error) {
+      console.error("Error fetching WhatsApp logs:", error);
+      return [];
+    }
     return data || [];
   } catch (err) {
+    console.error("Error fetching WhatsApp logs:", err);
     return [];
   }
 }

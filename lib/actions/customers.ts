@@ -3,7 +3,17 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canManageBilling } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
+import {
+  isValidEmail,
+  isValidGstin,
+  isValidPan,
+  isValidPhone,
+  parseFiniteNonNegativeNumber,
+  sanitizePostgrestSearch,
+} from "@/lib/validations/schemas";
 import { BASELINE_CUSTOMERS, BaselineCustomer } from "@/lib/data/inventory-baseline";
 import { CustomerType } from "@/types/database.types";
 
@@ -23,6 +33,7 @@ export interface CreateCustomerInput {
 }
 
 export async function getCustomers(search?: string) {
+  await requireStaffAccess(undefined, "Authentication required to view customers.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -44,8 +55,8 @@ export async function getCustomers(search?: string) {
     const supabase = await createServerSupabaseClient();
     let query = supabase.from("customers").select("*").order("name", { ascending: true });
 
-    if (search && search.trim()) {
-      const q = search.trim();
+    const q = sanitizePostgrestSearch(search);
+    if (q) {
       query = query.or(`name.ilike.%${q}%,company_name.ilike.%${q}%,phone.ilike.%${q}%,gstin.ilike.%${q}%`);
     }
 
@@ -55,31 +66,42 @@ export async function getCustomers(search?: string) {
     return { customers: data || [], isConfigured: true };
   } catch (err) {
     console.error("Error fetching customers:", err);
-    return { customers: BASELINE_CUSTOMERS, isConfigured: false };
+    return { customers: [], isConfigured: true };
   }
 }
 
 export async function createCustomer(input: CreateCustomerInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to create customers."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.name || !input.name.trim()) {
     return { success: false, error: "Customer or company contact name is required." };
   }
-  if (!input.phone || !input.phone.trim()) {
-    return { success: false, error: "Primary phone number is required." };
-  }
-
-  const cleanPhone = input.phone.replace(/[^0-9+]/g, "");
-  if (cleanPhone.length < 10) {
+  if (!input.phone || !isValidPhone(input.phone)) {
     return { success: false, error: "Valid 10-digit phone number is required." };
   }
-
-  if (input.gstin && input.gstin.trim()) {
-    const cleanGstin = input.gstin.trim().toUpperCase();
-    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/.test(cleanGstin)) {
-      return { success: false, error: "Invalid GSTIN format. Expected 15-character Indian GST format (e.g., 29ABCDE1234F1Z5)." };
-    }
+  if (input.email && input.email.trim() && !isValidEmail(input.email)) {
+    return { success: false, error: "Please provide a valid email address." };
+  }
+  if (input.gstin && input.gstin.trim() && !isValidGstin(input.gstin)) {
+    return { success: false, error: "Invalid GSTIN format. Expected 15-character Indian GST format (e.g., 29ABCDE1234F1Z5)." };
+  }
+  if (input.pan && input.pan.trim() && !isValidPan(input.pan)) {
+    return { success: false, error: "Invalid PAN format. Expected 10-character Indian PAN format." };
+  }
+  const creditLimit =
+    input.creditLimit === undefined ? 0 : parseFiniteNonNegativeNumber(input.creditLimit);
+  const creditDays =
+    input.creditDays === undefined ? 0 : parseFiniteNonNegativeNumber(input.creditDays);
+  if (creditLimit === null || creditDays === null) {
+    return { success: false, error: "Credit limit and credit days must be non-negative numbers." };
   }
 
   if (!configured) {
@@ -137,7 +159,7 @@ export async function createCustomer(input: CreateCustomerInput) {
     revalidatePath("/admin/customers");
     revalidatePath("/admin/billing");
     return { success: true, customer, isConfigured: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to create customer record." };
+  } catch (err: unknown) {
+    return { success: false, error: toUserMessage(err, "Failed to create customer record.") };
   }
 }

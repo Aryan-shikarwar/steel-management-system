@@ -1,4 +1,4 @@
-import { UserRoleType } from "@/types/database.types";
+import type { UserRoleType } from "@/types/database.types";
 
 export const ROLES: Record<string, UserRoleType> = {
   OWNER: "owner",

@@ -1,9 +1,22 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canCreateStockMovement, canManageBilling } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
+import {
+  isValidUuid,
+  parseFiniteNonNegativeNumber,
+  parseFinitePositiveNumber,
+  sanitizePostgrestSearch,
+} from "@/lib/validations/schemas";
+import {
+  calculateInvoiceTotals,
+  generateInvoiceNumber,
+  roundPaise,
+} from "@/lib/repositories/billing-math";
 import { BASELINE_CUSTOMERS, BASELINE_PRODUCTS, BASELINE_LOCATIONS } from "@/lib/data/inventory-baseline";
 import {
   calculateMultiWarehouseAllocation,
@@ -168,6 +181,10 @@ const BASELINE_INVOICES: BaselineInvoice[] = [
 ];
 
 export async function getInvoices(filterStatus?: string, search?: string) {
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to view invoices."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -261,66 +278,79 @@ export async function getInvoices(filterStatus?: string, search?: string) {
       items_count: 1,
     }));
 
-    return { invoices: list.length > 0 ? list : BASELINE_INVOICES, isConfigured: true };
+    return { invoices: list, isConfigured: true };
   } catch (err) {
     console.error("Error fetching invoices:", err);
-    return { invoices: BASELINE_INVOICES, isConfigured: false };
+    return { invoices: [], isConfigured: true };
   }
 }
 
 export async function createInvoice(input: CreateInvoiceInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to create invoices."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
-  if (!input.customerId) {
-    return { success: false, error: "Please select a customer account." };
+  if (!input.customerId || (configured && !isValidUuid(input.customerId))) {
+    return { success: false, error: "Please select a valid customer account." };
   }
 
   if (!input.items || input.items.length === 0) {
     return { success: false, error: "Invoice must contain at least one line item." };
   }
 
-  // 1. Calculate original subtotal from negotiated prices
-  const subtotal = input.items.reduce(
-    (acc, it) => acc + (it.quantity || 0) * (it.negotiatedPrice || it.standardPrice || 0),
-    0
-  );
+  for (const item of input.items) {
+    if (!item.variantId || (configured && !isValidUuid(item.variantId))) {
+      return { success: false, error: "One or more line items has an invalid product variant." };
+    }
+    const qty = parseFinitePositiveNumber(item.quantity);
+    if (qty === null) {
+      return { success: false, error: "Every invoice line item must have a positive quantity." };
+    }
+    const effPrice = parseFiniteNonNegativeNumber(item.negotiatedPrice ?? item.standardPrice);
+    if (effPrice === null) {
+      return { success: false, error: "Item prices must be valid non-negative numbers." };
+    }
+  }
 
-  if (subtotal <= 0) {
+  const totals = calculateInvoiceTotals({
+    items: input.items.map((it) => ({
+      quantity: it.quantity,
+      standardPrice: it.standardPrice,
+      unitPrice: it.negotiatedPrice ?? it.standardPrice ?? 0,
+      taxRate: it.taxRate,
+    })),
+    discountType: input.discountType,
+    discountValue: input.discountValue,
+    isInterState: Boolean(input.isInterstate),
+    defaultTaxRate: 18.0,
+  });
+
+  if (totals.subtotal <= 0) {
     return { success: false, error: "Invoice subtotal must be greater than zero." };
   }
 
-  // 2. Calculate invoice-level discount (no approval restriction; any negotiated discount allowed)
-  let discountAmount = 0;
-  if (input.discountType === "percentage") {
-    const pct = Math.max(0, Math.min(100, input.discountValue || 0));
-    discountAmount = Math.round(((subtotal * pct) / 100) * 100) / 100;
-  } else if (input.discountType === "fixed") {
-    discountAmount = Math.max(0, input.discountValue || 0);
-  }
-
-  // Discount cannot exceed subtotal
-  if (discountAmount > subtotal) {
+  if (totals.discountAmount > totals.subtotal) {
     return { success: false, error: "Discount amount cannot exceed the invoice subtotal." };
   }
 
-  // 3. Taxable amount (NEVER apply discount after tax!)
-  const taxableAmount = Math.max(0, subtotal - discountAmount);
+  const {
+    subtotal,
+    discountAmount,
+    taxableAmount,
+    totalTaxAmount,
+    cgstAmount: cgst,
+    sgstAmount: sgst,
+    igstAmount: igst,
+    grandTotal,
+  } = totals;
 
-  // 4. GST calculation on net taxable amount
-  // 18% standard steel GST: CGST 9% + SGST 9% (intra-state) or IGST 18% (inter-state)
-  const isInterstate = !!input.isInterstate;
-  const gstRate = 18.0;
-  const totalTaxAmount = Math.round((taxableAmount * gstRate) / 100 * 100) / 100;
-  const cgst = isInterstate ? 0 : totalTaxAmount / 2;
-  const sgst = isInterstate ? 0 : totalTaxAmount / 2;
-  const igst = isInterstate ? totalTaxAmount : 0;
-
-  const grandTotal = Math.round(taxableAmount + totalTaxAmount);
-
-  // Generate invoice number
-  const timestamp = Date.now().toString().slice(-4);
-  const invoiceNumber = `INV-${new Date().getFullYear()}-${timestamp}`;
+  const invoiceNumber = generateInvoiceNumber("INV-");
 
   if (!configured) {
     // Validate multi-warehouse allocation in fallback mode
@@ -386,7 +416,7 @@ export async function createInvoice(input: CreateInvoiceInput) {
   }
 
   try {
-    let supabase = await createServerSupabaseClient();
+    const supabase = await createServerSupabaseClient();
 
     // 1. Validate multi-warehouse allocation against real-time ledger
     const allocationRes = await calculateMultiWarehouseAllocation(
@@ -405,75 +435,48 @@ export async function createInvoice(input: CreateInvoiceInput) {
       };
     }
 
-    // Resolve creator profile ID
-    let creatorId = session?.userId;
-    if (!creatorId) {
-      const { data: profile } = await supabase.from("profiles").select("id").limit(1).maybeSingle();
-      creatorId = profile?.id;
+    // Require authenticated staff profile
+    if (!session?.userId) {
+      return { success: false, error: "A verified staff session is required to generate invoices." };
     }
+    const creatorId = session.userId;
 
-    if (!creatorId) {
-      return { success: false, error: "A valid staff profile is required to generate invoices." };
-    }
-
-    // Insert invoice
-    const invoicePayload = {
-      invoice_number: invoiceNumber,
-      customer_id: input.customerId,
-      issue_date: input.issueDate,
-      due_date: input.dueDate,
-      status: input.status,
-      subtotal,
-      customer_expected_total: input.customerExpectedTotal || null,
-      counter_offer_total: input.counterOfferTotal || null,
-      agreed_total: input.agreedTotal || null,
-      negotiation_notes: input.negotiationNotes?.trim() || null,
-      discount_type: input.discountType,
-      discount_value: input.discountValue || 0,
-      discount_amount: discountAmount,
-      discount_reason: input.discountReason?.trim() || null,
-      taxable_amount: taxableAmount,
-      cgst_amount: cgst,
-      sgst_amount: sgst,
-      igst_amount: igst,
-      tax_amount: totalTaxAmount,
-      total_amount: grandTotal,
-      paid_amount: 0,
-      balance_amount: grandTotal,
-      created_by: creatorId,
-    };
-
-    let invoice: any = null;
-    const { data: invData, error: invErr } = await supabase
+    // Insert invoice via authenticated SSR client (no RLS bypass escalation)
+    const { data: invoice, error: invErr } = await supabase
       .from("invoices")
-      .insert(invoicePayload)
+      .insert({
+        invoice_number: invoiceNumber,
+        customer_id: input.customerId,
+        issue_date: input.issueDate,
+        due_date: input.dueDate,
+        status: input.status,
+        subtotal,
+        customer_expected_total: input.customerExpectedTotal || null,
+        counter_offer_total: input.counterOfferTotal || null,
+        agreed_total: input.agreedTotal || null,
+        negotiation_notes: input.negotiationNotes?.trim() || null,
+        discount_type: input.discountType,
+        discount_value: totals.discountValue,
+        discount_amount: discountAmount,
+        discount_reason: input.discountReason?.trim() || null,
+        taxable_amount: taxableAmount,
+        cgst_amount: cgst,
+        sgst_amount: sgst,
+        igst_amount: igst,
+        tax_amount: totalTaxAmount,
+        total_amount: grandTotal,
+        paid_amount: 0,
+        balance_amount: grandTotal,
+        created_by: creatorId,
+      })
       .select("id")
       .single();
 
-    if (invErr) {
-      if (invErr.code === "42501" || invErr.message?.includes("permission denied")) {
-        try {
-          const adminSupabase = createAdminClient();
-          const { data: adminInv, error: adminErr } = await adminSupabase
-            .from("invoices")
-            .insert(invoicePayload)
-            .select("id")
-            .single();
-
-          if (adminErr) throw adminErr;
-          invoice = adminInv;
-          supabase = adminSupabase;
-        } catch {
-          return { success: false, error: invErr.message || "Failed to create invoice record." };
-        }
-      } else {
-        return { success: false, error: invErr.message || "Failed to create invoice record." };
-      }
-    } else {
-      invoice = invData;
+    if (invErr || !invoice) {
+      return { success: false, error: toUserMessage(invErr, "Failed to create invoice record.") };
     }
 
-    // Insert invoice items with negotiated prices
+    // Insert invoice items with compensating rollback on failure
     const insertedItemsWithAllocations: Array<{
       itemId: string;
       variantId: string;
@@ -482,76 +485,109 @@ export async function createInvoice(input: CreateInvoiceInput) {
       allocations: any[];
     }> = [];
 
-    for (const item of input.items) {
-      const { data: itemData, error: itemErr } = await supabase
-        .from("invoice_items")
-        .insert({
-          invoice_id: invoice.id,
-          variant_id: item.variantId,
-          description: item.description || "Steel Supply",
+    try {
+      for (let idx = 0; idx < input.items.length; idx++) {
+        const item = input.items[idx];
+        const lineCalc = totals.lines[idx];
+        const effPrice = item.negotiatedPrice ?? item.standardPrice;
+
+        const { data: itemData, error: itemErr } = await supabase
+          .from("invoice_items")
+          .insert({
+            invoice_id: invoice.id,
+            variant_id: item.variantId,
+            description: item.description || "Steel Supply",
+            quantity: item.quantity,
+            unit: item.unit,
+            standard_price: item.standardPrice,
+            customer_expected_price: item.customerExpectedPrice || null,
+            counter_offer_price: item.counterOfferPrice || null,
+            negotiated_price: effPrice,
+            unit_price: effPrice,
+            tax_rate: lineCalc.taxRate,
+            total_price: roundPaise(item.quantity * effPrice),
+          })
+          .select("id")
+          .single();
+
+        if (itemErr || !itemData) {
+          throw itemErr || new Error("Failed to insert invoice line item.");
+        }
+
+        const matchAlloc =
+          allocationRes.results[idx]?.variantId === item.variantId
+            ? allocationRes.results[idx]
+            : allocationRes.results.find((r) => r.variantId === item.variantId);
+        insertedItemsWithAllocations.push({
+          itemId: itemData.id,
+          variantId: item.variantId,
           quantity: item.quantity,
           unit: item.unit,
-          standard_price: item.standardPrice,
-          customer_expected_price: item.customerExpectedPrice || null,
-          counter_offer_price: item.counterOfferPrice || null,
-          negotiated_price: item.negotiatedPrice,
-          unit_price: item.negotiatedPrice,
-          tax_rate: item.taxRate || 18.0,
-          total_price: item.quantity * item.negotiatedPrice,
-        })
-        .select("id")
-        .single();
+          allocations: matchAlloc ? matchAlloc.allocations : [],
+        });
+      }
 
-      if (itemErr) throw itemErr;
-
-      const matchAlloc = allocationRes.results.find((r) => r.variantId === item.variantId);
-      insertedItemsWithAllocations.push({
-        itemId: itemData.id,
-        variantId: item.variantId,
-        quantity: item.quantity,
-        unit: item.unit,
-        allocations: matchAlloc ? matchAlloc.allocations : [],
+      // Persist warehouse-wise allocations and deduct stock if issued
+      const persistRes = await persistInvoiceStockAllocations({
+        invoiceId: invoice.id,
+        invoiceNumber,
+        items: insertedItemsWithAllocations,
+        creatorId,
+        status: input.status,
       });
+      if (!persistRes.success) {
+        throw new Error(persistRes.error || "Failed to persist warehouse stock allocations.");
+      }
+    } catch (txErr) {
+      // Compensating cleanup of partial invoice header (cascades invoice_items)
+      await supabase.from("invoices").delete().eq("id", invoice.id);
+      return {
+        success: false,
+        error: toUserMessage(txErr, "Invoice creation failed and was rolled back."),
+      };
     }
 
-    // Atomically persist warehouse-wise allocations and deduct stock if issued
-    await persistInvoiceStockAllocations({
-      invoiceId: invoice.id,
-      invoiceNumber,
-      items: insertedItemsWithAllocations,
-      creatorId,
-      status: input.status,
-    });
-
-    // Audit log
-    await supabase.from("audit_logs").insert({
-      user_id: creatorId,
-      action: input.status === "issued" ? "INVOICE_ISSUED" : "INVOICE_DRAFT_CREATED",
-      entity_type: "invoices",
-      entity_id: invoice.id,
-      details: {
-        invoice_number: invoiceNumber,
-        subtotal,
-        discount_amount: discountAmount,
-        discount_type: input.discountType,
-        total_amount: grandTotal,
-        status: input.status,
-      },
-    });
+    // Audit log (non-blocking)
+    try {
+      await supabase.from("audit_logs").insert({
+        user_id: creatorId,
+        action: input.status === "issued" ? "INVOICE_ISSUED" : "INVOICE_DRAFT_CREATED",
+        entity_type: "invoices",
+        entity_id: invoice.id,
+        details: {
+          invoice_number: invoiceNumber,
+          subtotal,
+          discount_amount: discountAmount,
+          discount_type: input.discountType,
+          total_amount: grandTotal,
+          round_off: totals.roundOff,
+          status: input.status,
+        },
+      });
+    } catch (auditErr) {
+      console.error("Failed to write invoice audit log:", auditErr);
+    }
 
     revalidatePath("/admin/billing");
     revalidatePath("/admin/inventory");
     return { success: true, invoiceId: invoice.id, invoiceNumber, isConfigured: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Invoice transaction failed." };
+  } catch (err: unknown) {
+    return { success: false, error: toUserMessage(err, "Invoice transaction failed.") };
   }
 }
 
 export async function getInvoiceById(id: string): Promise<BaselineInvoice | null> {
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to view invoices."
+  );
   const configured = isSupabaseConfigured();
   if (!configured) {
     const found = BASELINE_INVOICES.find((inv) => inv.id === id);
     return found || null;
+  }
+  if (!isValidUuid(id)) {
+    return null;
   }
 
   try {
@@ -672,6 +708,10 @@ export async function getInvoiceById(id: string): Promise<BaselineInvoice | null
  * Preview available stock per warehouse for a specific variant.
  */
 export async function getVariantWarehouseStockAction(variantId: string): Promise<WarehouseStockDetail[]> {
+  await requireStaffAccess(
+    (role) => canManageBilling(role) || canCreateStockMovement(role),
+    "Unauthorized. Inventory or billing access required."
+  );
   return await getWarehouseStockForVariant(variantId);
 }
 
@@ -686,6 +726,10 @@ export async function calculateAllocationAction(
     manualAllocations?: Array<{ locationId: string; quantity: number }>;
   }>
 ) {
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to calculate allocations."
+  );
   return await calculateMultiWarehouseAllocation(items);
 }
 
@@ -693,6 +737,10 @@ export async function calculateAllocationAction(
  * Retrieve internal warehouse dispatch breakdown for an invoice.
  */
 export async function getInvoiceInternalDispatch(invoiceId: string): Promise<InternalDispatchItem[]> {
+  await requireStaffAccess(
+    (role) => canManageBilling(role) || canCreateStockMovement(role),
+    "Unauthorized. Billing or inventory access required."
+  );
   return await getInvoiceInternalDispatchDetails(invoiceId);
 }
 
@@ -700,8 +748,15 @@ export async function getInvoiceInternalDispatch(invoiceId: string): Promise<Int
  * Finalizes a draft invoice, transitioning status from 'draft' to 'issued' and atomically deducting stock.
  */
 export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ success: boolean; error?: string }> {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to finalize invoices."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!configured) {
     const inv = BASELINE_INVOICES.find((i) => i.id === invoiceId);
@@ -711,11 +766,18 @@ export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ s
     return { success: true };
   }
 
-  try {
-    const adminSupabase = createAdminClient();
+  if (!isValidUuid(invoiceId)) {
+    return { success: false, error: "Invalid invoice identifier." };
+  }
+  if (!session?.userId) {
+    return { success: false, error: "Authenticated staff session required." };
+  }
 
-    // 1. Fetch draft invoice and its items
-    const { data: inv, error: invErr } = await adminSupabase
+  try {
+    const supabase = await createServerSupabaseClient();
+
+    // 1. Fetch draft invoice
+    const { data: inv, error: invErr } = await supabase
       .from("invoices")
       .select("id, invoice_number, status, created_by")
       .eq("id", invoiceId)
@@ -730,7 +792,7 @@ export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ s
     }
 
     // 2. Fetch invoice items
-    const { data: items } = await adminSupabase
+    const { data: items } = await supabase
       .from("invoice_items")
       .select("id, variant_id, quantity, unit")
       .eq("invoice_id", invoiceId);
@@ -755,14 +817,30 @@ export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ s
       };
     }
 
-    const creatorId = session?.userId || inv.created_by;
+    const creatorId = session.userId;
 
-    // 4. Update status to issued
-    await adminSupabase.from("invoices").update({ status: "issued" }).eq("id", invoiceId);
+    // 4. Atomic status transition guard to prevent double-deduction race
+    const { data: transitioned, error: transitionErr } = await supabase
+      .from("invoices")
+      .update({ status: "issued" })
+      .eq("id", invoiceId)
+      .eq("status", "draft")
+      .select("id")
+      .maybeSingle();
 
-    // 5. Persist allocations & deduct stock movements
-    const itemsWithAllocations = items.map((it) => {
-      const match = allocationRes.results.find((r) => r.variantId === it.variant_id);
+    if (transitionErr) {
+      return { success: false, error: toUserMessage(transitionErr, "Failed to update invoice status.") };
+    }
+    if (!transitioned) {
+      return { success: false, error: "Invoice was already finalized or modified concurrently." };
+    }
+
+    // 5. Persist allocations & deduct stock movements (roll back status on failure)
+    const itemsWithAllocations = items.map((it, idx) => {
+      const match =
+        allocationRes.results[idx]?.variantId === it.variant_id
+          ? allocationRes.results[idx]
+          : allocationRes.results.find((r) => r.variantId === it.variant_id);
       return {
         itemId: it.id,
         variantId: it.variant_id,
@@ -772,7 +850,7 @@ export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ s
       };
     });
 
-    await persistInvoiceStockAllocations({
+    const persistRes = await persistInvoiceStockAllocations({
       invoiceId: inv.id,
       invoiceNumber: inv.invoice_number,
       items: itemsWithAllocations,
@@ -780,20 +858,32 @@ export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ s
       status: "issued",
     });
 
-    // 6. Audit log
-    await adminSupabase.from("audit_logs").insert({
-      user_id: creatorId,
-      action: "INVOICE_FINALIZED_ISSUED",
-      entity_type: "invoices",
-      entity_id: invoiceId,
-      details: { invoice_number: inv.invoice_number },
-    });
+    if (!persistRes.success) {
+      await supabase.from("invoices").update({ status: "draft" }).eq("id", invoiceId);
+      return {
+        success: false,
+        error: persistRes.error || "Failed to deduct stock. Invoice reverted to draft.",
+      };
+    }
+
+    // 6. Audit log (non-blocking)
+    try {
+      await supabase.from("audit_logs").insert({
+        user_id: creatorId,
+        action: "INVOICE_FINALIZED_ISSUED",
+        entity_type: "invoices",
+        entity_id: invoiceId,
+        details: { invoice_number: inv.invoice_number },
+      });
+    } catch (auditErr) {
+      console.error("Failed to write finalize invoice audit log:", auditErr);
+    }
 
     revalidatePath("/admin/billing");
     revalidatePath("/admin/inventory");
     return { success: true };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Failed to finalize invoice." };
+  } catch (err: unknown) {
+    return { success: false, error: toUserMessage(err, "Failed to finalize invoice.") };
   }
 }
 
@@ -804,9 +894,42 @@ export async function cancelInvoiceAction(
   invoiceId: string,
   reason: string = "Admin manual cancellation"
 ): Promise<{ success: boolean; error?: string }> {
-  const session = await getCurrentStaffSession();
-  const creatorId = session?.userId || "Admin";
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to cancel invoices."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
 
+  if (auth.isConfigured) {
+    if (!isValidUuid(invoiceId)) {
+      return { success: false, error: "Invalid invoice identifier." };
+    }
+    if (!auth.session?.userId) {
+      return { success: false, error: "Authenticated staff session required." };
+    }
+    const supabase = await createServerSupabaseClient();
+    const { data: inv } = await supabase
+      .from("invoices")
+      .select("status")
+      .eq("id", invoiceId)
+      .maybeSingle();
+    if (!inv) {
+      return { success: false, error: "Invoice not found." };
+    }
+    if (inv.status === "cancelled") {
+      return { success: false, error: "Invoice is already cancelled." };
+    }
+    if (inv.status === "paid") {
+      return {
+        success: false,
+        error: "Paid invoices cannot be directly cancelled without refund/credit-note handling.",
+      };
+    }
+  }
+
+  const creatorId = auth.session?.userId || "00000000-0000-0000-0000-000000000001";
   const res = await releaseInvoiceStockAllocations(invoiceId, creatorId, reason);
 
   if (res.success) {

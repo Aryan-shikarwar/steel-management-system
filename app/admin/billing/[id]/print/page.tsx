@@ -551,19 +551,30 @@ export default function InvoicePrintPage() {
               </span>
             </div>
 
-            <div className="flex justify-between text-slate-600">
-              <span>Central GST (CGST 9%):</span>
-              <span className="font-mono">
-                ₹{invoice.cgst_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-              </span>
-            </div>
+            {(invoice.igst_amount ?? 0) > 0 ? (
+              <div className="flex justify-between text-slate-600">
+                <span>Integrated GST (IGST):</span>
+                <span className="font-mono">
+                  ₹{(invoice.igst_amount ?? 0).toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                </span>
+              </div>
+            ) : (
+              <>
+                <div className="flex justify-between text-slate-600">
+                  <span>Central GST (CGST):</span>
+                  <span className="font-mono">
+                    ₹{invoice.cgst_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
 
-            <div className="flex justify-between text-slate-600">
-              <span>State GST (SGST 9%):</span>
-              <span className="font-mono">
-                ₹{invoice.sgst_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
-              </span>
-            </div>
+                <div className="flex justify-between text-slate-600">
+                  <span>State GST (SGST):</span>
+                  <span className="font-mono">
+                    ₹{invoice.sgst_amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })}
+                  </span>
+                </div>
+              </>
+            )}
 
             <div className="flex justify-between text-sm font-black text-steel-navy border-t-2 border-slate-300 pt-1">
               <span>Final Invoice Amount:</span>

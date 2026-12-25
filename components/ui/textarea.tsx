@@ -10,8 +10,9 @@ export interface TextareaProps
 
 export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   ({ className, label, error, helperText, id, required, ...props }, ref) => {
+    const generatedId = React.useId();
     const cleanLabel = label ? label.replace(/\s*\*+$/, "").trim() : "";
-    const inputId = id || (cleanLabel ? cleanLabel.toLowerCase().replace(/[^a-z0-9]/g, "-") : undefined);
+    const inputId = id || generatedId;
 
     return (
       <div className="w-full space-y-1.5 text-left">

@@ -11,8 +11,9 @@ export interface SelectProps
 
 export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
   ({ className, label, error, helperText, id, options, required, ...props }, ref) => {
+    const generatedId = React.useId();
     const cleanLabel = label ? label.replace(/\s*\*+$/, "").trim() : "";
-    const selectId = id || (cleanLabel ? cleanLabel.toLowerCase().replace(/[^a-z0-9]/g, "-") : undefined);
+    const selectId = id || generatedId;
 
     return (
       <div className="w-full space-y-1.5 text-left">

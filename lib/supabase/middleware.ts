@@ -62,27 +62,42 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
+  // Avoid unnecessary Supabase auth round-trips on public marketing/catalog routes
+  // when no Supabase auth cookie is present.
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith("sb-"));
+  const isAuthRoute = pathname.startsWith("/auth/");
+  const isAdminLoginRoute = pathname === "/admin/login";
+
+  if (!isProtectedAdminRoute && !isAdminLoginRoute && !isAuthRoute && !hasAuthCookie) {
+    return response;
+  }
+
   // Refresh auth session securely
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // In preview / demo mode or direct owner link access, allow direct access to admin routes
-  // so the owner can review and use the ERP dashboard directly without mandatory staff sign-in
-  /*
+  // Enforce authentication for all protected admin routes
   if (isProtectedAdminRoute && !user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin/login";
     redirectUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(redirectUrl);
+    const redirectResponse = NextResponse.redirect(redirectUrl);
+    redirectResponse.headers.set("Cache-Control", "private, no-store");
+    return redirectResponse;
   }
-  */
 
   // If logged-in user navigates to /admin/login, redirect to /admin dashboard
-  if (pathname === "/admin/login" && user) {
+  if (isAdminLoginRoute && user) {
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/admin";
     return NextResponse.redirect(redirectUrl);
+  }
+
+  if (isProtectedAdminRoute) {
+    response.headers.set("Cache-Control", "private, no-store");
   }
 
   return response;

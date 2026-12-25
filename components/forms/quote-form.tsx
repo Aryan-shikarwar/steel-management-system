@@ -9,6 +9,7 @@ import { Select } from "@/components/ui/select";
 import { DemoNotice } from "@/components/ui/demo-notice";
 import { PRODUCT_CATEGORIES } from "@/lib/data/products";
 import { siteConfig } from "@/lib/config/site";
+import { isValidEmail, isValidPhone } from "@/lib/validations/schemas";
 
 interface QuoteFormProps {
   defaultCategory?: string;
@@ -52,10 +53,10 @@ export function QuoteForm({
     if (!formData.fullName.trim()) errs.fullName = "Full name is required.";
     if (!formData.phone.trim()) {
       errs.phone = "Phone number is required.";
-    } else if (!/^[0-9+ -]{8,15}$/.test(formData.phone.trim())) {
+    } else if (!isValidPhone(formData.phone)) {
       errs.phone = "Please enter a valid 10-digit phone number.";
     }
-    if (formData.email && !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+    if (formData.email && !isValidEmail(formData.email)) {
       errs.email = "Please enter a valid email address.";
     }
     if (!formData.quantity.trim()) {
@@ -83,7 +84,11 @@ export function QuoteForm({
     const text = encodeURIComponent(
       `Hello ${siteConfig.name},\n\nI would like to request a quotation:\n- Name: ${formData.fullName || "Enquirer"}\n- Company: ${formData.companyName || "N/A"}\n- Category: ${formData.category}\n- Product/Size: ${formData.productName || "Standard"}\n- Quantity: ${formData.quantity || "To be discussed"}\n- Expected Price: ${formData.expectedPricePerUnit ? `₹${formData.expectedPricePerUnit}/unit` : "Market Standard"}\n- Location: ${formData.deliveryLocation}\n- Notes: ${formData.notes || "None"}`
     );
-    window.open(`https://wa.me/${siteConfig.contact.whatsapp.number}?text=${text}`, "_blank");
+    window.open(
+      `https://wa.me/${siteConfig.contact.whatsapp.number}?text=${text}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (
@@ -143,7 +148,7 @@ export function QuoteForm({
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name"

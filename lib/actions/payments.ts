@@ -1,9 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canManageBilling } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
+import { isValidUuid, parseFinitePositiveNumber } from "@/lib/validations/schemas";
+import { roundPaise } from "@/lib/repositories/billing-math";
 import { PaymentMode } from "@/types/database.types";
 
 export interface RecordPaymentInput {
@@ -72,24 +76,29 @@ let FALLBACK_PAYMENTS: PaymentRecord[] = [
 ];
 
 export async function recordPayment(input: RecordPaymentInput) {
-  const staff = await getCurrentStaffSession();
-  if (!staff && isSupabaseConfigured()) {
-    return { success: false, error: "Unauthorized. Staff session required to record payments." };
+  const auth = await authorizeStaffAction(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to record payments."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
   }
+  const staff = auth.session;
 
   const { invoiceId, amount, paymentMode, referenceNumber, notes } = input;
   const paymentDate = input.paymentDate || new Date().toISOString().split("T")[0];
 
-  if (!invoiceId) {
-    return { success: false, error: "Invoice ID is required." };
+  if (!invoiceId || (auth.isConfigured && !isValidUuid(invoiceId))) {
+    return { success: false, error: "Valid Invoice ID is required." };
   }
 
-  const payAmount = Number(amount);
-  if (isNaN(payAmount) || payAmount <= 0) {
+  const parsedAmount = parseFinitePositiveNumber(amount);
+  if (parsedAmount === null) {
     return { success: false, error: "Payment amount must be greater than zero." };
   }
+  const payAmount = roundPaise(parsedAmount);
 
-  const configured = isSupabaseConfigured();
+  const configured = auth.isConfigured;
 
   if (!configured) {
     // Local memory fallback
@@ -111,9 +120,12 @@ export async function recordPayment(input: RecordPaymentInput) {
     return { success: true, paymentId: newPayment.id, remainingBalance: 0 };
   }
 
+  if (!staff) {
+    return { success: false, error: "Authenticated staff profile is required to record payments." };
+  }
+
   try {
     const supabase = await createServerSupabaseClient();
-    const adminClient = createAdminClient();
 
     // 1. Fetch current invoice with balance check
     const { data: invoice, error: invErr } = await supabase
@@ -123,16 +135,21 @@ export async function recordPayment(input: RecordPaymentInput) {
       .maybeSingle();
 
     if (invErr || !invoice) {
-      return { success: false, error: `Invoice not found: ${invErr?.message || invoiceId}` };
+      return { success: false, error: invErr ? invErr.message : "Invoice not found." };
     }
 
     if (invoice.status === "cancelled") {
       return { success: false, error: "Cannot record payments against a cancelled invoice." };
     }
+    if (invoice.status === "draft") {
+      return { success: false, error: "Finalize draft invoice before recording payments." };
+    }
 
     const currentTotal = Number(invoice.total_amount || 0);
     const currentPaid = Number(invoice.paid_amount || 0);
-    const currentBalance = Number(invoice.balance_amount ?? (currentTotal - currentPaid));
+    const currentBalance = roundPaise(
+      Number(invoice.balance_amount ?? currentTotal - currentPaid)
+    );
 
     // Tolerance of 0.05 for minor currency roundoff
     if (payAmount > currentBalance + 0.05) {
@@ -142,48 +159,8 @@ export async function recordPayment(input: RecordPaymentInput) {
       };
     }
 
-    const recordedBy = staff?.userId || "00000000-0000-0000-0000-000000000001";
-
-    // 2. Insert payment record
-    const paymentPayload = {
-      invoice_id: invoice.id,
-      customer_id: invoice.customer_id,
-      payment_date: paymentDate,
-      amount: payAmount,
-      payment_mode: paymentMode,
-      reference_number: referenceNumber?.trim() || null,
-      notes: notes?.trim() || null,
-      recorded_by: recordedBy,
-    };
-
-    let paymentId: string;
-
-    const { data: pData, error: pErr } = await supabase
-      .from("payments")
-      .insert(paymentPayload)
-      .select("id")
-      .single();
-
-    if (pErr) {
-      // Fallback with adminClient in case of RLS policies
-      const { data: admPData, error: admPErr } = await adminClient
-        .from("payments")
-        .insert(paymentPayload)
-        .select("id")
-        .single();
-
-      if (admPErr || !admPData) {
-        return { success: false, error: `Failed to record payment: ${admPErr?.message || pErr.message}` };
-      }
-      paymentId = admPData.id;
-    } else {
-      paymentId = pData.id;
-    }
-
-    // 3. Recalculate invoice totals and payment status
-    const newPaidAmount = Math.round((currentPaid + payAmount) * 100) / 100;
-    const newBalanceAmount = Math.max(0, Math.round((currentTotal - newPaidAmount) * 100) / 100);
-
+    const newPaidAmount = roundPaise(currentPaid + payAmount);
+    const newBalanceAmount = Math.max(0, roundPaise(currentTotal - newPaidAmount));
     let newStatus: "paid" | "partially_paid" | "issued" = "partially_paid";
     if (newBalanceAmount <= 0.01) {
       newStatus = "paid";
@@ -191,25 +168,67 @@ export async function recordPayment(input: RecordPaymentInput) {
       newStatus = "issued";
     }
 
-    const updatePayload = {
-      paid_amount: newPaidAmount,
-      balance_amount: newBalanceAmount,
-      status: newStatus,
-    };
-
-    const { error: updErr } = await supabase
+    // 2. Optimistic concurrency guard: update invoice balance only if unchanged since read
+    const { data: updatedInv, error: updErr } = await supabase
       .from("invoices")
-      .update(updatePayload)
-      .eq("id", invoice.id);
+      .update({
+        paid_amount: newPaidAmount,
+        balance_amount: newBalanceAmount,
+        status: newStatus,
+      })
+      .eq("id", invoice.id)
+      .eq("paid_amount", currentPaid)
+      .eq("status", invoice.status)
+      .select("id")
+      .maybeSingle();
 
     if (updErr) {
-      await adminClient.from("invoices").update(updatePayload).eq("id", invoice.id);
+      return { success: false, error: toUserMessage(updErr, "Failed to update invoice balance.") };
+    }
+    if (!updatedInv) {
+      return {
+        success: false,
+        error: "Invoice balance was modified concurrently by another user. Please refresh and try again.",
+      };
     }
 
-    // 4. Audit Log
+    // 3. Insert payment record (with compensating rollback of invoice balance on failure)
+    const { data: pData, error: pErr } = await supabase
+      .from("payments")
+      .insert({
+        invoice_id: invoice.id,
+        customer_id: invoice.customer_id,
+        payment_date: paymentDate,
+        amount: payAmount,
+        payment_mode: paymentMode,
+        reference_number: referenceNumber?.trim() || null,
+        notes: notes?.trim() || null,
+        recorded_by: staff.userId,
+      })
+      .select("id")
+      .single();
+
+    if (pErr || !pData) {
+      await supabase
+        .from("invoices")
+        .update({
+          paid_amount: currentPaid,
+          balance_amount: currentBalance,
+          status: invoice.status,
+        })
+        .eq("id", invoice.id);
+      return {
+        success: false,
+        error: toUserMessage(pErr, "Failed to record payment. Invoice balance was rolled back."),
+      };
+    }
+
+    const paymentId = pData.id;
+
+    // 4. Audit Log (non-blocking)
     try {
-      await adminClient.from("audit_logs").insert({
-        user_id: recordedBy === "00000000-0000-0000-0000-000000000001" ? null : recordedBy,
+      await supabase.from("audit_logs").insert({
+        user_id: staff.userId,
         action: "RECORD_PAYMENT",
         entity_type: "payments",
         entity_id: paymentId,
@@ -225,7 +244,7 @@ export async function recordPayment(input: RecordPaymentInput) {
         },
       });
     } catch (e) {
-      // Audit log silent error
+      console.error("Failed to write payment audit log:", e);
     }
 
     revalidatePath("/admin/billing");
@@ -239,17 +258,25 @@ export async function recordPayment(input: RecordPaymentInput) {
       remainingBalance: newBalanceAmount,
       status: newStatus,
     };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "An unexpected error occurred while recording payment." };
+  } catch (err: unknown) {
+    return {
+      success: false,
+      error: toUserMessage(err, "An unexpected error occurred while recording payment."),
+    };
   }
 }
 
 export async function getInvoicePayments(invoiceId: string): Promise<PaymentRecord[]> {
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to view payments."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
     return FALLBACK_PAYMENTS.filter((p) => p.invoice_id === invoiceId);
   }
+  if (!isValidUuid(invoiceId)) return [];
 
   try {
     const supabase = await createServerSupabaseClient();
@@ -260,24 +287,23 @@ export async function getInvoicePayments(invoiceId: string): Promise<PaymentReco
       .order("payment_date", { ascending: false })
       .order("created_at", { ascending: false });
 
-    if (error || !data) {
-      const adminClient = createAdminClient();
-      const { data: admData } = await adminClient
-        .from("payments")
-        .select("*")
-        .eq("invoice_id", invoiceId)
-        .order("payment_date", { ascending: false });
-
-      return (admData as PaymentRecord[]) || [];
+    if (error) {
+      console.error("Error fetching invoice payments:", error);
+      return [];
     }
 
     return (data as PaymentRecord[]) || [];
   } catch (err) {
+    console.error("Error fetching invoice payments:", err);
     return [];
   }
 }
 
 export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to view outstanding balances."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -334,10 +360,9 @@ export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
 
   try {
     const supabase = await createServerSupabaseClient();
-    const adminClient = createAdminClient();
 
-    // Query all invoices with customers
-    let { data: rawInvoices, error: invErr } = await supabase
+    // Query all invoices with customers via authenticated SSR client (respects RLS)
+    const { data: rawInvoices, error: invErr } = await supabase
       .from("invoices")
       .select(`
         id,
@@ -359,29 +384,8 @@ export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
       `)
       .order("due_date", { ascending: true });
 
-    if (invErr || !rawInvoices) {
-      const { data: admInv } = await adminClient
-        .from("invoices")
-        .select(`
-          id,
-          invoice_number,
-          customer_id,
-          issue_date,
-          due_date,
-          status,
-          subtotal,
-          total_amount,
-          paid_amount,
-          balance_amount,
-          customers (
-            id,
-            name,
-            phone,
-            company_name
-          )
-        `)
-        .order("due_date", { ascending: true });
-      rawInvoices = admInv;
+    if (invErr) {
+      throw invErr;
     }
 
     if (!rawInvoices || rawInvoices.length === 0) {
@@ -394,7 +398,7 @@ export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
     }
 
     // Fetch payments count & last payment date
-    const { data: payments } = await adminClient
+    const { data: payments } = await supabase
       .from("payments")
       .select("invoice_id, amount, payment_date")
       .order("payment_date", { ascending: false });
@@ -412,7 +416,7 @@ export async function getOutstandingInvoices(): Promise<OutstandingSummary> {
     }
 
     // Fetch reminder logs to know last reminder sent
-    const { data: reminderLogs } = await adminClient
+    const { data: reminderLogs } = await supabase
       .from("whatsapp_logs")
       .select("invoice_id, sent_at")
       .eq("message_type", "payment_reminder")

@@ -100,9 +100,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
                 <span className="bg-steel-navy text-white text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded">
                   {product.category}
                 </span>
-                <span className="bg-steel-yellow text-steel-navy text-xs font-black uppercase tracking-wider px-2 py-1 rounded">
-                  Demo Specification
-                </span>
+                {product.isDemonstration && (
+                  <span className="bg-steel-yellow text-steel-navy text-xs font-black uppercase tracking-wider px-2 py-1 rounded">
+                    Demo Specification
+                  </span>
+                )}
               </div>
             </div>
 

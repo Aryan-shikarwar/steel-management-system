@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { Layers } from "lucide-react";
 
@@ -21,6 +21,11 @@ export function IndustrialImage({
 }: IndustrialImageProps) {
   const [imgSrc, setImgSrc] = useState<string>(src || fallbackSrc);
   const [failed, setFailed] = useState<boolean>(false);
+
+  useEffect(() => {
+    setImgSrc(src || fallbackSrc);
+    setFailed(false);
+  }, [src, fallbackSrc]);
 
   const handleError = () => {
     if (imgSrc !== fallbackSrc) {

@@ -10,11 +10,13 @@ const DEFAULT_KEY_SALT = "steelcore-erp-backup-salt-v1";
  * Derives a standard 256-bit cryptographic key from BACKUP_ENCRYPTION_KEY or a secure fallback.
  */
 export function getDerivedEncryptionKey(userKey?: string): Buffer {
-  const secret =
-    userKey ||
-    process.env.BACKUP_ENCRYPTION_KEY ||
-    "steelcore-erp-internal-encryption-key-do-not-share-32b";
-  return crypto.scryptSync(secret, DEFAULT_KEY_SALT, 32);
+  const secret = userKey || process.env.BACKUP_ENCRYPTION_KEY;
+  if (!secret || secret.trim().length < 32) {
+    throw new Error(
+      "BACKUP_ENCRYPTION_KEY must be configured and contain at least 32 characters."
+    );
+  }
+  return crypto.scryptSync(secret.trim(), DEFAULT_KEY_SALT, 32);
 }
 
 export interface EncryptedPayload {
@@ -85,7 +87,12 @@ export function decryptBackupData(
 
   if (expectedChecksum) {
     const actualChecksum = crypto.createHash("sha256").update(decrypted).digest("hex");
-    if (actualChecksum !== expectedChecksum) {
+    const actualBuf = Buffer.from(actualChecksum, "utf-8");
+    const expectedBuf = Buffer.from(expectedChecksum.toLowerCase(), "utf-8");
+    if (
+      actualBuf.length !== expectedBuf.length ||
+      !crypto.timingSafeEqual(actualBuf, expectedBuf)
+    ) {
       throw new Error(
         `Backup archive integrity verification failed! Expected SHA-256: ${expectedChecksum}, Actual: ${actualChecksum}`
       );

@@ -1,9 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canCreateStockMovement, isOwnerOrAdmin } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
+import {
+  isValidGstin,
+  isValidPhone,
+  isValidUuid,
+  parseFinitePositiveNumber,
+  sanitizePostgrestSearch,
+} from "@/lib/validations/schemas";
 import {
   BASELINE_PRODUCTS,
   BASELINE_CATEGORIES,
@@ -110,6 +119,7 @@ export interface CreateProductInput {
 // -----------------------------------------------------------------------------
 
 export async function getInventoryDashboardStats(): Promise<InventoryStats> {
+  await requireStaffAccess(undefined, "Authentication required to view inventory dashboard.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -367,6 +377,7 @@ function getInventoryDashboardStatsFallback(): InventoryStats {
 // -----------------------------------------------------------------------------
 
 export async function getInventoryProducts(filterCategory?: string, search?: string) {
+  await requireStaffAccess(undefined, "Authentication required to view inventory products.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -425,13 +436,15 @@ export async function getInventoryProducts(filterCategory?: string, search?: str
 
     // Fetch live stock balances from PostgreSQL
     const stockMap: Record<string, number> = {};
-    try {
-      const { data: stockRows } = await supabase.from("v_inventory_stock_balances").select("variant_id, current_stock");
+    const { data: stockRows, error: stockErr } = await supabase
+      .from("v_inventory_stock_balances")
+      .select("variant_id, current_stock");
+    if (stockErr) {
+      console.error("Error fetching stock balance view:", stockErr);
+    } else {
       (stockRows || []).forEach((row: any) => {
         stockMap[row.variant_id] = (stockMap[row.variant_id] || 0) + Number(row.current_stock || 0);
       });
-    } catch {
-      // Non-blocking fallback
     }
 
     let products = (data || []).map((p: any) => ({
@@ -475,8 +488,15 @@ export async function getInventoryProducts(filterCategory?: string, search?: str
 }
 
 export async function createProduct(input: CreateProductInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to create products."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!configured) {
     return {
@@ -573,9 +593,18 @@ export async function createProduct(input: CreateProductInput) {
 }
 
 export async function archiveProduct(productId: string, archive: boolean = true) {
-  const configured = isSupabaseConfigured();
-  if (!configured) {
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to archive products."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  if (!auth.isConfigured) {
     return { success: false, error: "Database not configured. Cannot archive product." };
+  }
+  if (!isValidUuid(productId)) {
+    return { success: false, error: "Invalid product identifier." };
   }
 
   try {
@@ -598,8 +627,15 @@ export async function archiveProduct(productId: string, archive: boolean = true)
 // -----------------------------------------------------------------------------
 
 export async function recordStockMovement(input: StockMovementInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to record stock movements."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!configured) {
     return {
@@ -608,9 +644,23 @@ export async function recordStockMovement(input: StockMovementInput) {
     };
   }
 
+  if (input.allowNegativeStockOverride && !isOwnerOrAdmin(session?.role)) {
+    return {
+      success: false,
+      error: "Only an owner or administrator may authorize a negative-stock override.",
+    };
+  }
+
+  if (!isValidUuid(input.variantId)) {
+    return { success: false, error: "Invalid product variant identifier." };
+  }
+
   // 1. Validate Non-Zero Quantity
-  if (!input.quantity || input.quantity === 0) {
+  if (!Number.isFinite(input.quantity) || input.quantity === 0) {
     return { success: false, error: "Stock movement quantity must be non-zero." };
+  }
+  if (!input.reason || !input.reason.trim()) {
+    return { success: false, error: "A clear reason is required for every stock movement." };
   }
 
   // 2. Validate Movement Direction & Normalize Signed Quantity
@@ -673,34 +723,14 @@ export async function recordStockMovement(input: StockMovementInput) {
       recorded_by: session?.userId || null,
     };
 
-    let movement: any = null;
-    const { data: moveData, error: moveErr } = await supabase
+    const { data: movement, error: moveErr } = await supabase
       .from("stock_movements")
       .insert(movementPayload)
       .select("id")
       .single();
 
-    if (moveErr) {
-      // If table grant permission denied (42501) on cookie client, fallback to admin client on server
-      if (moveErr.code === "42501" || moveErr.message?.includes("permission denied")) {
-        try {
-          const adminSupabase = createAdminClient();
-          const { data: adminMove, error: adminErr } = await adminSupabase
-            .from("stock_movements")
-            .insert(movementPayload)
-            .select("id")
-            .single();
-
-          if (adminErr) throw adminErr;
-          movement = adminMove;
-        } catch (adminFallbackErr: any) {
-          throw moveErr; // Throw original permission error to surface to administrator
-        }
-      } else {
-        throw moveErr;
-      }
-    } else {
-      movement = moveData;
+    if (moveErr || !movement) {
+      throw moveErr || new Error("Failed to insert stock movement.");
     }
 
     // 5. Append to audit log
@@ -729,8 +759,8 @@ export async function recordStockMovement(input: StockMovementInput) {
     revalidatePath("/admin/inventory/products");
 
     return { success: true, movementId: movement?.id };
-  } catch (err: any) {
-    return { success: false, error: err?.message || "Stock movement transaction failed" };
+  } catch (err: unknown) {
+    return { success: false, error: toUserMessage(err, "Stock movement transaction failed") };
   }
 }
 
@@ -739,6 +769,10 @@ export async function recordStockMovement(input: StockMovementInput) {
 // -----------------------------------------------------------------------------
 
 export async function getSuppliers(search?: string) {
+  await requireStaffAccess(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to view suppliers."
+  );
   const configured = isSupabaseConfigured();
   if (!configured) {
     let list = BASELINE_SUPPLIERS;
@@ -757,8 +791,8 @@ export async function getSuppliers(search?: string) {
   try {
     const supabase = await createServerSupabaseClient();
     let query = supabase.from("suppliers").select("*").order("name", { ascending: true });
-    if (search && search.trim()) {
-      const q = search.trim();
+    const q = sanitizePostgrestSearch(search);
+    if (q) {
       query = query.or(`name.ilike.%${q}%,phone.ilike.%${q}%,gstin.ilike.%${q}%`);
     }
     const { data, error } = await query;
@@ -766,7 +800,7 @@ export async function getSuppliers(search?: string) {
     return { suppliers: data || [], isConfigured: true };
   } catch (err) {
     console.error("Error fetching suppliers:", err);
-    return { suppliers: BASELINE_SUPPLIERS, isConfigured: false };
+    return { suppliers: [], isConfigured: true };
   }
 }
 
@@ -779,19 +813,27 @@ export async function createSupplier(input: {
   address?: string;
   materialsSupplied?: string[];
 }) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to create suppliers."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.name || !input.name.trim()) {
     return { success: false, error: "Supplier / Mill name is required." };
   }
-  if (!input.phone || !input.phone.trim()) {
-    return { success: false, error: "Supplier contact phone number is required." };
+  if (!input.phone || !isValidPhone(input.phone)) {
+    return { success: false, error: "Supplier phone number must contain at least 10 digits." };
   }
-
-  const cleanPhone = input.phone.replace(/[^0-9+]/g, "");
-  if (cleanPhone.length < 10) {
-    return { success: false, error: "Supplier phone number must be at least 10 digits." };
+  if (input.gstin && input.gstin.trim() && !isValidGstin(input.gstin)) {
+    return {
+      success: false,
+      error: "Invalid GSTIN format. Expected 15-character Indian GST format (e.g., 29ABCDE1234F1Z5).",
+    };
   }
 
   if (input.gstin && input.gstin.trim()) {
@@ -858,8 +900,15 @@ export async function createSupplier(input: {
 // -----------------------------------------------------------------------------
 
 export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to record purchase receipts."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!configured) {
     return {
@@ -870,6 +919,20 @@ export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
 
   if (!input.items || input.items.length === 0) {
     return { success: false, error: "Purchase receipt must contain at least one item." };
+  }
+  if (!input.supplierInvoiceNumber || !input.supplierInvoiceNumber.trim()) {
+    return { success: false, error: "Supplier invoice number is required." };
+  }
+  for (const item of input.items) {
+    if (!isValidUuid(item.variantId)) {
+      return { success: false, error: "One or more purchase items has an invalid variant ID." };
+    }
+    if (parseFinitePositiveNumber(item.quantity) === null) {
+      return { success: false, error: "Purchase item quantities must be greater than zero." };
+    }
+    if (parseFinitePositiveNumber(item.unitCost) === null) {
+      return { success: false, error: "Purchase item unit cost must be greater than zero." };
+    }
   }
 
   try {

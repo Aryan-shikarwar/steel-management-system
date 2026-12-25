@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { Search, Filter, X, SlidersHorizontal, Package, RefreshCw } from "lucide-react";
 import { PRODUCTS_CATALOG, PRODUCT_CATEGORIES, ProductItem } from "@/lib/data/products";
 import { ProductCard } from "@/components/products/product-card";
@@ -15,6 +15,10 @@ export function ProductCatalogView({ initialCategory, initialProducts }: Product
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<string>(initialCategory || "all");
   const catalogList = initialProducts || PRODUCTS_CATALOG;
+
+  useEffect(() => {
+    setSelectedCategory(initialCategory || "all");
+  }, [initialCategory]);
 
   const filteredProducts = useMemo(() => {
     return catalogList.filter((item) => {
@@ -67,7 +71,7 @@ export function ProductCatalogView({ initialCategory, initialProducts }: Product
 
           {/* Quick Counter */}
           <div className="text-xs text-slate-500 font-medium whitespace-nowrap self-start md:self-center">
-            Showing <strong className="text-steel-navy">{filteredProducts.length}</strong> of {PRODUCTS_CATALOG.length} items
+            Showing <strong className="text-steel-navy">{filteredProducts.length}</strong> of {catalogList.length} items
           </div>
         </div>
 
@@ -87,11 +91,11 @@ export function ProductCatalogView({ initialCategory, initialProducts }: Product
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              All Products ({PRODUCTS_CATALOG.length})
+              All Products ({catalogList.length})
             </button>
 
             {PRODUCT_CATEGORIES.map((cat) => {
-              const count = PRODUCTS_CATALOG.filter(
+              const count = catalogList.filter(
                 (p) => p.categorySlug === cat.slug
               ).length;
               const isSelected = selectedCategory === cat.slug;

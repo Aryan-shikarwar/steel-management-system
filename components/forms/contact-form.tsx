@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { DemoNotice } from "@/components/ui/demo-notice";
 import { siteConfig } from "@/lib/config/site";
+import { isValidEmail, isValidPhone } from "@/lib/validations/schemas";
 
 export function ContactForm() {
   const [formData, setFormData] = useState({
@@ -26,10 +27,10 @@ export function ContactForm() {
     if (!formData.name.trim()) errs.name = "Please enter your name.";
     if (!formData.phone.trim()) {
       errs.phone = "Phone number is required.";
-    } else if (!/^[0-9+ -]{8,15}$/.test(formData.phone.trim())) {
+    } else if (!isValidPhone(formData.phone)) {
       errs.phone = "Please enter a valid phone number.";
     }
-    if (formData.email && !/^\S+@\S+\.\S+$/.test(formData.email.trim())) {
+    if (formData.email && !isValidEmail(formData.email)) {
       errs.email = "Please enter a valid email address.";
     }
     if (!formData.message.trim()) {
@@ -94,7 +95,7 @@ export function ContactForm() {
           </div>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name"

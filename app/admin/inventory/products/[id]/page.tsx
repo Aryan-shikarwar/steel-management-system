@@ -335,8 +335,20 @@ export default function ProductDetailPage() {
     }
   };
 
-  if (loading || !product) {
+  if (loading) {
     return <div className="p-8 text-center text-xs text-slate-500">Loading product master hub...</div>;
+  }
+
+  if (!product) {
+    return (
+      <div className="p-8 text-center space-y-3">
+        <p className="text-sm font-semibold text-steel-navy">Product not found</p>
+        <p className="text-xs text-slate-500">The requested product record does not exist or could not be loaded.</p>
+        <Link href="/admin/inventory/products" className="inline-block text-xs font-semibold text-amber-700 hover:underline">
+          Back to Products &amp; Items
+        </Link>
+      </div>
+    );
   }
 
   return (

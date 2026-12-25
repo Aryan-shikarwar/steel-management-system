@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Modal } from "@/components/ui/modal";
 import { BaselineCustomer, BASELINE_LOCATIONS } from "@/lib/data/inventory-baseline";
+import { calculateInvoiceTotals } from "@/lib/repositories/billing-math";
 import { getCustomers } from "@/lib/actions/customers";
 import { getInventoryProducts } from "@/lib/actions/inventory";
 import {
@@ -307,36 +308,38 @@ function CreateInvoiceForm() {
     setItems(updated);
   };
 
-  // Calculations
-  const subtotal = items.reduce(
-    (acc, it) => acc + (it.quantity || 0) * (it.negotiatedPrice || it.standardPrice || 0),
-    0
-  );
+  // Calculations (delegated to shared billing-math module)
+  const numDiscountVal = parseFloat(discountValue) || 0;
+  const gstRate = 18.0;
+  const invoiceTotals = calculateInvoiceTotals({
+    items: items.map((it) => ({
+      quantity: it.quantity || 0,
+      standardPrice: it.standardPrice || 0,
+      unitPrice: it.negotiatedPrice ?? it.standardPrice ?? 0,
+      taxRate: it.taxRate,
+    })),
+    discountType,
+    discountValue: numDiscountVal,
+    isInterState: isInterstate,
+    defaultTaxRate: gstRate,
+  });
 
+  const subtotal = invoiceTotals.subtotal;
   const standardTotal = items.reduce(
     (acc, it) => acc + (it.quantity || 0) * (it.standardPrice || 0),
     0
   );
   const lineItemSavings = Math.max(0, standardTotal - subtotal);
 
-  const numDiscountVal = parseFloat(discountValue) || 0;
-  let computedDiscount = 0;
-  if (discountType === "percentage") {
-    computedDiscount = (subtotal * Math.min(100, Math.max(0, numDiscountVal))) / 100;
-  } else if (discountType === "fixed") {
-    computedDiscount = Math.min(subtotal, Math.max(0, numDiscountVal));
-  }
-
-  const taxableAmount = Math.max(0, subtotal - computedDiscount);
+  const computedDiscount = invoiceTotals.discountAmount;
+  const taxableAmount = invoiceTotals.taxableAmount;
   const discountPercent = subtotal > 0 ? (computedDiscount / subtotal) * 100 : 0;
 
-  // 18% standard steel GST
-  const gstRate = 18.0;
-  const taxAmount = (taxableAmount * gstRate) / 100;
-  const cgst = isInterstate ? 0 : taxAmount / 2;
-  const sgst = isInterstate ? 0 : taxAmount / 2;
-  const igst = isInterstate ? taxAmount : 0;
-  const grandTotal = Math.round(taxableAmount + taxAmount);
+  const taxAmount = invoiceTotals.totalTaxAmount;
+  const cgst = invoiceTotals.cgstAmount;
+  const sgst = invoiceTotals.sgstAmount;
+  const igst = invoiceTotals.igstAmount;
+  const grandTotal = invoiceTotals.grandTotal;
 
   // Total-Bill Negotiation Reconcile Helpers
   const agreedTotalNum = parseFloat(agreedTotal) || 0;

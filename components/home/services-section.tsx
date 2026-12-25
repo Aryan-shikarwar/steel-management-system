@@ -107,7 +107,7 @@ export function ServicesSection() {
                 </div>
 
                 <div className="pt-6">
-                  <Link href="/services">
+                  <Link href={svc.href}>
                     <Button
                       variant="outline"
                       size="sm"

@@ -1,8 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getCurrentStaffSession } from "@/lib/auth/session";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { isOwnerOrAdmin } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
 import {
   runAutomatedDailyBackup,
   executeRestoreTest,
@@ -21,16 +22,18 @@ export async function triggerManualBackup(): Promise<{
   };
   error?: string;
 }> {
-  const staff = await getCurrentStaffSession();
-  if (isSupabaseConfigured()) {
-    if (!staff || (staff.role !== "owner" && staff.role !== "admin")) {
-      return {
-        success: false,
-        message: "Unauthorized. Manual backup triggers require Owner or Administrator permissions.",
-        error: "Unauthorized",
-      };
-    }
+  const auth = await authorizeStaffAction(
+    isOwnerOrAdmin,
+    "Unauthorized. Manual backup triggers require Owner or Administrator permissions."
+  );
+  if (!auth.ok) {
+    return {
+      success: false,
+      message: auth.error,
+      error: auth.code,
+    };
   }
+  const staff = auth.session;
 
   try {
     const adminName = staff ? staff.userId : "Administrator";
@@ -77,15 +80,16 @@ export async function triggerRestoreTest(): Promise<{
   testResult?: RestoreTestResult;
   error?: string;
 }> {
-  const staff = await getCurrentStaffSession();
-  if (isSupabaseConfigured()) {
-    if (!staff || (staff.role !== "owner" && staff.role !== "admin")) {
-      return {
-        success: false,
-        message: "Unauthorized. Disaster recovery restoration tests require Owner or Administrator permissions.",
-        error: "Unauthorized",
-      };
-    }
+  const auth = await authorizeStaffAction(
+    isOwnerOrAdmin,
+    "Unauthorized. Disaster recovery restoration tests require Owner or Administrator permissions."
+  );
+  if (!auth.ok) {
+    return {
+      success: false,
+      message: auth.error,
+      error: auth.code,
+    };
   }
 
   try {
@@ -116,6 +120,10 @@ export async function triggerRestoreTest(): Promise<{
 }
 
 export async function getBackupDashboardSummary() {
+  await requireStaffAccess(
+    isOwnerOrAdmin,
+    "Unauthorized. Backup summary requires Owner or Administrator permissions."
+  );
   return await getBackupStatusSummary();
 }
 

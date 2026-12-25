@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X, ShieldAlert, ArrowRight, Layers } from "lucide-react";
 import { siteConfig } from "@/lib/config/site";
-import { Button } from "@/lib/../components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
 import { QuoteForm } from "@/components/forms/quote-form";
 import { cn } from "@/lib/utils";
@@ -45,7 +45,10 @@ export function Navbar() {
             {/* Desktop Navigation */}
             <nav className="hidden lg:flex items-center space-x-1 xl:space-x-2">
               {siteConfig.navigation.map((item) => {
-                const isActive = pathname === item.href;
+                const isActive =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}
@@ -106,7 +109,10 @@ export function Navbar() {
           <div className="lg:hidden bg-steel-navy-dark border-t border-steel-graphite/60 px-4 pt-4 pb-6 space-y-3 animate-in fade-in slide-in-from-top-2">
             <div className="space-y-1">
               {siteConfig.navigation.map((item) => {
-                const isActive = pathname === item.href;
+                const isActive =
+                  item.href === "/"
+                    ? pathname === "/"
+                    : pathname === item.href || pathname.startsWith(`${item.href}/`);
                 return (
                   <Link
                     key={item.href}

@@ -14,7 +14,3 @@ export async function POST(request: Request) {
     status: 302,
   });
 }
-
-export async function GET(request: Request) {
-  return POST(request);
-}

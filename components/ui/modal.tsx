@@ -26,15 +26,14 @@ export function Modal({
       if (e.key === "Escape") onClose();
     };
 
+    const previousOverflow = document.body.style.overflow;
     if (isOpen) {
       document.body.style.overflow = "hidden";
       window.addEventListener("keydown", handleKeyDown);
-    } else {
-      document.body.style.overflow = "unset";
     }
 
     return () => {
-      document.body.style.overflow = "unset";
+      document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [isOpen, onClose]);
@@ -79,6 +78,7 @@ export function Modal({
             )}
           </div>
           <button
+            type="button"
             onClick={onClose}
             className="p-1 rounded-sm text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
             aria-label="Close modal"

@@ -1,5 +1,5 @@
-import { UserRoleType } from "@/types/database.types";
-import { ROLE_PERMISSIONS } from "./roles";
+import type { UserRoleType } from "@/types/database.types";
+import { ROLE_PERMISSIONS } from "./roles.ts";
 
 export function hasPermission(
   role: UserRoleType | null | undefined,

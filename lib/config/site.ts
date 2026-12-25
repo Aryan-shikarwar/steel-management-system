@@ -76,7 +76,7 @@ export const siteConfig = {
     { title: "Inventory", href: "/admin/inventory", icon: "Package" },
     { title: "Quotations", href: "/admin/quotations", icon: "FileText" },
     { title: "Customers", href: "/admin/customers", icon: "Users" },
-    { title: "Orders & Billing", href: "/admin/orders", icon: "Receipt" },
+    { title: "Orders & Billing", href: "/admin/billing", icon: "Receipt" },
     { title: "Suppliers", href: "/admin/suppliers", icon: "Truck" },
     { title: "Settings", href: "/admin/settings", icon: "Settings" },
   ],

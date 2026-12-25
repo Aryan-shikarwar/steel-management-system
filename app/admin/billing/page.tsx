@@ -122,6 +122,7 @@ export default function BillingPage() {
     setDetailsLoading(true);
     setDetailModalOpen(true);
     setActionNotice(null);
+    setWhatsAppNotice(null);
     try {
       const [full, dispatchItems] = await Promise.all([
         getInvoiceById(inv.id),
@@ -194,7 +195,12 @@ export default function BillingPage() {
 
   const totalBilled = invoices.reduce((acc, inv) => acc + (inv.total_amount || 0), 0);
   const totalOutstanding = invoices.reduce((acc, inv) => acc + (inv.balance_amount || 0), 0);
-  const issuedCount = invoices.filter((inv) => inv.status === "issued" || inv.status === "paid").length;
+  const issuedCount = invoices.filter(
+    (inv) =>
+      inv.status === "issued" ||
+      inv.status === "partially_paid" ||
+      inv.status === "paid"
+  ).length;
   const draftCount = invoices.filter((inv) => inv.status === "draft").length;
 
   const getStatusBadge = (status: string) => {

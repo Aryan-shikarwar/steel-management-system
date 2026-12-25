@@ -3,7 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { canCreateStockMovement } from "@/lib/auth/permissions";
+import { toUserMessage } from "@/lib/errors";
+import {
+  isValidUuid,
+  parseTaxRate,
+  sanitizePostgrestSearch,
+} from "@/lib/validations/schemas";
 import {
   BASELINE_PRODUCTS,
   BASELINE_CATEGORIES,
@@ -156,6 +163,7 @@ export interface CategoryItem {
 // -----------------------------------------------------------------------------
 
 export async function getProductCategories(): Promise<{ categories: CategoryItem[]; isConfigured: boolean }> {
+  await requireStaffAccess(undefined, "Authentication required to view product categories.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -225,8 +233,15 @@ export async function createCategory(input: {
   description?: string;
   imageUrl?: string;
 }) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to create categories."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.name || !input.name.trim()) {
     return { success: false, error: "Category name is required." };
@@ -293,9 +308,19 @@ export async function createCategory(input: {
 }
 
 export async function deleteCategory(id: string) {
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to delete categories."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const configured = auth.isConfigured;
   if (!configured) {
     return { success: true, isConfigured: false };
+  }
+  if (!isValidUuid(id)) {
+    return { success: false, error: "Invalid category identifier." };
   }
 
   try {
@@ -340,6 +365,7 @@ export async function getProductsMaster(filters?: {
   search?: string;
   status?: "all" | "active" | "inactive";
 }): Promise<{ products: ProductMasterItem[]; isConfigured: boolean }> {
+  await requireStaffAccess(undefined, "Authentication required to view product master.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -455,8 +481,9 @@ export async function getProductsMaster(filters?: {
     } else if (filters?.status === "inactive") {
       query = query.eq("is_active", false);
     }
-    if (filters?.search && filters.search.trim()) {
-      query = query.or(`name.ilike.%${filters.search.trim()}%,grade.ilike.%${filters.search.trim()}%`);
+    const cleanSearch = sanitizePostgrestSearch(filters?.search);
+    if (cleanSearch) {
+      query = query.or(`name.ilike.%${cleanSearch}%,grade.ilike.%${cleanSearch}%`);
     }
 
     const { data: prods, error: prodErr } = await query;
@@ -503,7 +530,8 @@ export async function getProductsMaster(filters?: {
         material: p.material,
         standardCode: p.standard_code || "",
         hsnCode: p.hsn_code || "7216",
-        taxRate: Number(p.tax_rate || 18.0),
+        taxRate:
+          p.tax_rate === null || p.tax_rate === undefined ? 18.0 : Number(p.tax_rate),
         imageUrl: p.image_url || "",
         isActive: p.is_active,
         isFeatured: p.is_featured,
@@ -517,11 +545,12 @@ export async function getProductsMaster(filters?: {
     return { products, isConfigured: true };
   } catch (err) {
     console.error("Error fetching master products:", err);
-    return getProductsMaster(); // fallback
+    return { products: [], isConfigured: true };
   }
 }
 
 export async function getProductDetails(idOrSlug: string): Promise<{ product: ProductMasterItem | null; isConfigured: boolean }> {
+  await requireStaffAccess(undefined, "Authentication required to view product details.");
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -634,8 +663,15 @@ export async function getProductDetails(idOrSlug: string): Promise<{ product: Pr
 }
 
 export async function createProductMaster(input: CreateProductMasterInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to create products."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.name || !input.name.trim()) {
     return { success: false, error: "Product name is required." };
@@ -718,6 +754,11 @@ export async function createProductMaster(input: CreateProductMasterInput) {
     const finalSlug = existingSlug ? `${cleanSlug}-${Date.now().toString().slice(-4)}` : cleanSlug;
 
     // 3. Insert product
+    const parsedTaxRate = parseTaxRate(input.taxRate, 18.0);
+    if (parsedTaxRate === null) {
+      return { success: false, error: "Tax rate must be between 0% and 100%." };
+    }
+
     const { data: product, error: prodErr } = await supabase
       .from("products")
       .insert({
@@ -731,7 +772,7 @@ export async function createProductMaster(input: CreateProductMasterInput) {
         material: input.material?.trim() || "Mild Steel",
         standard_code: input.standardCode?.trim() || null,
         hsn_code: input.hsnCode?.trim() || "7216",
-        tax_rate: input.taxRate || 18.0,
+        tax_rate: parsedTaxRate,
         image_url: input.imageUrl?.trim() || null,
         is_active: input.isActive !== false,
       })
@@ -753,6 +794,7 @@ export async function createProductMaster(input: CreateProductMasterInput) {
         thickness_mm: input.initialVariant.thicknessMm || null,
         length_meters: input.initialVariant.lengthMeters || 6.0,
         weight_kg_per_meter: input.initialVariant.weightKgPerMeter || null,
+        grade: input.initialVariant.grade?.trim() || null,
         primary_unit: input.initialVariant.primaryUnit,
         purchase_cost: input.initialVariant.purchaseCost || 0,
         selling_price: input.initialVariant.sellingPrice || 0,
@@ -777,16 +819,19 @@ export async function createProductMaster(input: CreateProductMasterInput) {
         creatorId = profile?.id;
       }
 
-      await supabase.from("stock_movements").insert({
+      const { error: stockErr } = await supabase.from("stock_movements").insert({
         variant_id: variant.id,
         location_id: input.openingStock.locationId || BASELINE_LOCATIONS[0].id,
         movement_type: "opening_stock",
         quantity: Math.abs(input.openingStock.quantity),
         unit: input.initialVariant.primaryUnit,
         reference_doc_type: "opening_stock",
-        reason: input.openingStock.reason?.trim() || "Initial verified opening stock audit",
-        recorded_by: creatorId,
+        reason: input.openingStock.reason?.trim() || "Initial verified physical opening stock",
+        recorded_by: creatorId || null,
       });
+      if (stockErr) {
+        throw stockErr;
+      }
     }
 
     // 6. Audit Log
@@ -813,11 +858,22 @@ export async function createProductMaster(input: CreateProductMasterInput) {
 }
 
 export async function updateProductMaster(input: UpdateProductMasterInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to update products."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.name || !input.name.trim()) {
     return { success: false, error: "Product name is required." };
+  }
+  const parsedTaxRate = parseTaxRate(input.taxRate, 18.0);
+  if (parsedTaxRate === null) {
+    return { success: false, error: "Tax rate must be between 0% and 100%." };
   }
 
   if (!configured) {
@@ -846,7 +902,7 @@ export async function updateProductMaster(input: UpdateProductMasterInput) {
         material: input.material.trim(),
         standard_code: input.standardCode?.trim() || null,
         hsn_code: input.hsnCode?.trim() || null,
-        tax_rate: input.taxRate || 18.0,
+        tax_rate: parsedTaxRate,
         image_url: input.imageUrl?.trim() || null,
         is_active: input.isActive,
         updated_at: new Date().toISOString(),
@@ -873,8 +929,15 @@ export async function updateProductMaster(input: UpdateProductMasterInput) {
 }
 
 export async function archiveProduct(productId: string, currentActiveStatus: boolean) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to archive products."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
   const newStatus = !currentActiveStatus;
 
   if (!configured) {
@@ -917,8 +980,15 @@ export async function archiveProduct(productId: string, currentActiveStatus: boo
 // -----------------------------------------------------------------------------
 
 export async function createProductVariant(input: CreateVariantInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to create product variants."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.productId) {
     return { success: false, error: "Product reference is required." };
@@ -985,6 +1055,7 @@ export async function createProductVariant(input: CreateVariantInput) {
         thickness_mm: input.thicknessMm || null,
         length_meters: input.lengthMeters || 6.0,
         weight_kg_per_meter: input.weightKgPerMeter || null,
+        grade: input.grade?.trim() || null,
         primary_unit: input.primaryUnit,
         purchase_cost: input.purchaseCost || 0,
         selling_price: input.sellingPrice || 0,
@@ -1013,8 +1084,15 @@ export async function createProductVariant(input: CreateVariantInput) {
 }
 
 export async function updateProductVariant(input: UpdateVariantInput) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to update product variants."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.variantName || !input.variantName.trim()) {
     return { success: false, error: "Variant name is required." };
@@ -1034,6 +1112,7 @@ export async function updateProductVariant(input: UpdateVariantInput) {
         thickness_mm: input.thicknessMm || null,
         length_meters: input.lengthMeters || 6.0,
         weight_kg_per_meter: input.weightKgPerMeter || null,
+        grade: input.grade?.trim() || null,
         primary_unit: input.primaryUnit,
         purchase_cost: input.purchaseCost || 0,
         selling_price: input.sellingPrice || 0,
@@ -1071,8 +1150,15 @@ export async function recordOpeningStockForVariant(input: {
   unit: string;
   reason: string;
 }) {
-  const session = await getCurrentStaffSession();
-  const configured = isSupabaseConfigured();
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to record opening stock."
+  );
+  if (!auth.ok) {
+    return { success: false, error: auth.error };
+  }
+  const session = auth.session;
+  const configured = auth.isConfigured;
 
   if (!input.variantId || !input.locationId) {
     return { success: false, error: "Variant ID and Location ID are required." };

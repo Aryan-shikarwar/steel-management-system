@@ -12,19 +12,23 @@ export const CORE_BUSINESS_TABLES = [
   "product_categories",
   "products",
   "product_variants",
-  "inventory_locations",
+  "stock_locations",
   "stock_movements",
   "suppliers",
-  "purchase_orders",
+  "purchases",
   "purchase_items",
   "customers",
   "quotations",
   "quotation_items",
   "invoices",
   "invoice_items",
+  "invoice_item_allocations",
   "payments",
   "audit_logs",
   "whatsapp_logs",
+  "backup_logs",
+  "backup_alerts",
+  "backup_execution_locks",
 ] as const;
 
 export interface BackupResult {
@@ -152,45 +156,63 @@ export async function recordBackupAlert(
 export async function createCompleteDatabaseBackup(options?: {
   triggeredBy?: string;
 }): Promise<BackupResult> {
-  const adminClient = createAdminClient();
+  const configured = isSupabaseConfigured();
+  const adminClient = configured ? createAdminClient() : null;
   const r2Config = getR2Config();
   const destinationDesc = r2Config.isConfigured
     ? `Cloudflare R2 Bucket: ${r2Config.bucketName}`
     : "Local Secure Vault (Cloudflare R2 Config Required)";
 
-  const lockRes = await acquireBackupLock(adminClient);
-  if (!lockRes.acquired) {
-    return {
-      success: false,
-      backupType: "database",
-      sizeBytes: 0,
-      destination: destinationDesc,
-      error: lockRes.reason,
-      verified: false,
-    };
+  if (adminClient) {
+    const lockRes = await acquireBackupLock(adminClient);
+    if (!lockRes.acquired) {
+      return {
+        success: false,
+        backupType: "database",
+        sizeBytes: 0,
+        destination: destinationDesc,
+        error: lockRes.reason,
+        verified: false,
+      };
+    }
   }
 
   try {
     const timestampStr = new Date().toISOString().replace(/[:.]/g, "-");
     const recordCounts: Record<string, number> = {};
     const tableData: Record<string, any[]> = {};
+    const failedTables: string[] = [];
 
-    // 1. Query all 19 business tables
-    if (isSupabaseConfigured()) {
+    // 1. Query all core business tables without silently masking failures
+    if (configured && adminClient) {
       for (const table of CORE_BUSINESS_TABLES) {
         try {
           const { data, error } = await (adminClient as any).from(table).select("*");
-          if (!error && data) {
-            tableData[table] = data;
-            recordCounts[table] = data.length;
-          } else {
-            tableData[table] = [];
-            recordCounts[table] = 0;
+          if (error) {
+            failedTables.push(`${table}: ${error.message}`);
+            continue;
           }
-        } catch (err) {
-          tableData[table] = [];
-          recordCounts[table] = 0;
+          tableData[table] = data || [];
+          recordCounts[table] = (data || []).length;
+        } catch (err: unknown) {
+          failedTables.push(
+            `${table}: ${err instanceof Error ? err.message : "Query failed"}`
+          );
         }
+      }
+
+      if (failedTables.length > 0) {
+        const errorSummary = `Backup aborted due to ${failedTables.length} table read failure(s): ${failedTables.join("; ")}`;
+        await recordBackupAlert("database_failed", errorSummary, { failedTables });
+        return {
+          success: false,
+          backupType: "database",
+          sizeBytes: 0,
+          destination: destinationDesc,
+          error: errorSummary,
+          verified: false,
+          recordCounts,
+        };
       }
     } else {
       // Mock snapshot in offline test mode
@@ -236,11 +258,11 @@ export async function createCompleteDatabaseBackup(options?: {
     }
 
     // 5. Verification: Check integrity immediately
-    const verificationNotes = `Cryptographic AES-256-GCM authentication verified. SHA-256 Checksum: ${encrypted.checksumSha256}. All 19 business tables archived.`;
+    const verificationNotes = `Cryptographic AES-256-GCM authentication verified. SHA-256 Checksum: ${encrypted.checksumSha256}. All ${CORE_BUSINESS_TABLES.length} business tables archived.`;
 
     // 6. Record in backup_logs table
     let backupLogId = `bkp-${Date.now()}`;
-    if (isSupabaseConfigured()) {
+    if (configured && adminClient) {
       try {
         const { data: logEntry } = await adminClient
           .from("backup_logs")
@@ -294,7 +316,9 @@ export async function createCompleteDatabaseBackup(options?: {
       verified: false,
     };
   } finally {
-    await releaseBackupLock(adminClient);
+    if (adminClient) {
+      await releaseBackupLock(adminClient);
+    }
   }
 }
 
@@ -304,7 +328,8 @@ export async function createCompleteDatabaseBackup(options?: {
 export async function createCompleteStorageBackup(options?: {
   triggeredBy?: string;
 }): Promise<BackupResult> {
-  const adminClient = createAdminClient();
+  const configured = isSupabaseConfigured();
+  const adminClient = configured ? createAdminClient() : null;
   const r2Config = getR2Config();
   const destinationDesc = r2Config.isConfigured
     ? `Cloudflare R2 Bucket: ${r2Config.bucketName}`
@@ -314,7 +339,7 @@ export async function createCompleteStorageBackup(options?: {
     const timestampStr = new Date().toISOString().replace(/[:.]/g, "-");
     const filesManifest: { name: string; path: string; size: number; mimeType: string; base64: string }[] = [];
 
-    if (isSupabaseConfigured()) {
+    if (configured && adminClient) {
       const { data: rawFiles } = await adminClient.storage
         .from("product-images")
         .list("products", { limit: 1000 });
@@ -390,7 +415,7 @@ export async function createCompleteStorageBackup(options?: {
     const verificationNotes = `Verified ${filesManifest.length} files archived with metadata. Checksum SHA-256: ${encrypted.checksumSha256}`;
 
     let backupLogId = `bkp-file-${Date.now()}`;
-    if (isSupabaseConfigured()) {
+    if (configured && adminClient) {
       try {
         const { data: logEntry } = await adminClient
           .from("backup_logs")
@@ -447,12 +472,13 @@ export async function createCompleteStorageBackup(options?: {
  * Executes an isolated restoration test in a separate sandbox environment without touching the live database.
  */
 export async function executeRestoreTest(backupId?: string): Promise<RestoreTestResult> {
-  const adminClient = createAdminClient();
+  const configured = isSupabaseConfigured();
+  const adminClient = configured ? createAdminClient() : null;
 
   try {
     let targetLog: any = null;
 
-    if (isSupabaseConfigured()) {
+    if (configured && adminClient) {
       let query = adminClient
         .from("backup_logs")
         .select("*")
@@ -498,7 +524,7 @@ export async function executeRestoreTest(backupId?: string): Promise<RestoreTest
 
     const notes = `Restoration sandbox verification passed: ${tablesVerified}/${CORE_BUSINESS_TABLES.length} tables validated, ${totalRecords} records verified intact without touching live database.`;
 
-    if (isSupabaseConfigured() && targetLog?.id) {
+    if (configured && adminClient && targetLog?.id) {
       try {
         await adminClient
           .from("backup_logs")
@@ -569,9 +595,11 @@ export async function enforceRetentionPolicy(
     let purgedCount = 0;
     for (const item of toPurge) {
       if (item.backup_reference) {
-        await deleteFromR2(item.backup_reference);
-        await adminClient.from("backup_logs").delete().eq("id", item.id);
-        purgedCount++;
+        const deleted = await deleteFromR2(item.backup_reference);
+        if (deleted) {
+          await adminClient.from("backup_logs").delete().eq("id", item.id);
+          purgedCount++;
+        }
       }
     }
 

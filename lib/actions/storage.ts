@@ -1,9 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import { getCurrentStaffSession } from "@/lib/auth/session";
+import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
+import { isOwnerOrAdmin } from "@/lib/auth/permissions";
+import { validateStorageFilePath } from "@/lib/validations/schemas";
 
 export interface StorageOverviewData {
   // Database Storage
@@ -117,6 +119,10 @@ function getHealthLevel(percent: number | null): {
 }
 
 export async function getStorageOverview(): Promise<StorageOverviewData> {
+  await requireStaffAccess(
+    isOwnerOrAdmin,
+    "Unauthorized. Storage overview requires Owner or Administrator permissions."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -267,6 +273,10 @@ export async function getFullySettledInvoices(options?: {
   startDate?: string;
   endDate?: string;
 }): Promise<SettledInvoiceRecord[]> {
+  await requireStaffAccess(
+    isOwnerOrAdmin,
+    "Unauthorized. Settled invoice archives require Owner or Administrator permissions."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -360,6 +370,10 @@ export async function getFullySettledInvoices(options?: {
 }
 
 export async function getRemainingInvoices(): Promise<RemainingInvoiceRecord[]> {
+  await requireStaffAccess(
+    isOwnerOrAdmin,
+    "Unauthorized. Remaining invoice archives require Owner or Administrator permissions."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -452,6 +466,10 @@ export async function getRemainingInvoices(): Promise<RemainingInvoiceRecord[]> 
 }
 
 export async function scanStorageFiles(): Promise<StorageScanResult> {
+  await requireStaffAccess(
+    isOwnerOrAdmin,
+    "Unauthorized. Storage scanning requires Owner or Administrator permissions."
+  );
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -609,29 +627,45 @@ export async function cleanUnreferencedFiles(filePaths: string[]): Promise<{
   recoveredBytes: number;
   error?: string;
 }> {
-  const staff = await getCurrentStaffSession();
-  if (isSupabaseConfigured()) {
-    if (!staff || (staff.role !== "owner" && staff.role !== "admin")) {
+  const auth = await authorizeStaffAction(
+    isOwnerOrAdmin,
+    "Unauthorized. Safe storage cleanup requires Owner or Administrator permissions."
+  );
+  if (!auth.ok) {
+    return {
+      success: false,
+      deletedCount: 0,
+      recoveredBytes: 0,
+      error: auth.error,
+    };
+  }
+  const staff = auth.session;
+
+  if (!Array.isArray(filePaths) || filePaths.length === 0) {
+    return { success: false, deletedCount: 0, recoveredBytes: 0, error: "No files specified for cleanup." };
+  }
+
+  const sanitizedPaths: string[] = [];
+  for (const rawPath of filePaths) {
+    const valid = validateStorageFilePath(rawPath);
+    if (!valid) {
       return {
         success: false,
         deletedCount: 0,
         recoveredBytes: 0,
-        error: "Unauthorized. Safe storage cleanup requires Owner or Administrator permissions.",
+        error: `Invalid storage object path rejected: ${String(rawPath).slice(0, 80)}`,
       };
     }
+    sanitizedPaths.push(valid);
   }
 
-  if (!filePaths || filePaths.length === 0) {
-    return { success: false, deletedCount: 0, recoveredBytes: 0, error: "No files specified for cleanup." };
-  }
-
-  const configured = isSupabaseConfigured();
+  const configured = auth.isConfigured;
 
   if (!configured) {
     return {
       success: true,
-      deletedCount: filePaths.length,
-      recoveredBytes: filePaths.length * 900000,
+      deletedCount: sanitizedPaths.length,
+      recoveredBytes: sanitizedPaths.length * 900000,
     };
   }
 
@@ -645,26 +679,22 @@ export async function cleanUnreferencedFiles(filePaths: string[]): Promise<{
       adminClient.from("product_categories").select("name, image_url"),
     ]);
 
-    const activeUrls = new Set<string>();
-    (products || []).forEach((p) => {
-      if (p.image_url) {
-        activeUrls.add(p.image_url);
-        const name = p.image_url.split("/").pop();
-        if (name) activeUrls.add(name);
+    const activeRefs = new Set<string>();
+    const collectRef = (url: string | null) => {
+      if (!url) return;
+      activeRefs.add(url);
+      const marker = "/product-images/";
+      const idx = url.indexOf(marker);
+      if (idx !== -1) {
+        activeRefs.add(url.slice(idx + marker.length).split("?")[0]);
       }
-    });
-    (categories || []).forEach((c) => {
-      if (c.image_url) {
-        activeUrls.add(c.image_url);
-        const name = c.image_url.split("/").pop();
-        if (name) activeUrls.add(name);
-      }
-    });
+    };
+    (products || []).forEach((p) => collectRef(p.image_url));
+    (categories || []).forEach((c) => collectRef(c.image_url));
 
     const verifiedPathsToDelete: string[] = [];
-    for (const p of filePaths) {
-      const filename = p.split("/").pop();
-      if ((filename && activeUrls.has(filename)) || activeUrls.has(p)) {
+    for (const p of sanitizedPaths) {
+      if (activeRefs.has(p)) {
         console.warn(`[STORAGE SAFETY] Prevented deletion of referenced active image: ${p}`);
         continue;
       }
