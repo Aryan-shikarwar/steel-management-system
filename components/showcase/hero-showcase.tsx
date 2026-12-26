@@ -35,11 +35,11 @@ export function HeroShowcase() {
                 <ArrowRight className="w-4 h-4" />
               </a>
               <Link
-                href="/demo"
+                href="/demo/admin"
                 className="inline-flex items-center justify-center gap-2 h-12 px-6 liquid-glass-dark text-[#F8F9FC] hover:bg-white/15 rounded-full text-sm font-medium transition-colors duration-[140ms]"
               >
                 <Play className="w-3.5 h-3.5 text-copper-light" />
-                <span>Open interactive demo</span>
+                <span>Open admin demo</span>
               </Link>
             </div>
 

@@ -537,7 +537,7 @@ export default function PendingPaymentsPage() {
                           </Button>
                         )}
 
-                        <Link href={`/admin/billing/${inv.id}/print`} target="_blank">
+                        <Link href={`/admin/billing/${inv.id}/print`} target="_blank" rel="noopener noreferrer">
                           <Button
                             type="button"
                             size="sm"

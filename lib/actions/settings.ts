@@ -5,10 +5,10 @@ import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
 import { canManageSettings, canManageUsers } from "@/lib/auth/permissions";
-import { canGrantRole } from "@/lib/auth/roles";
+import { canGrantRole, normalizeRole, ROLE_RANK, resolveHighestStaffRole } from "@/lib/auth/roles";
 import type { UserRoleType } from "@/types/database.types";
 import { toUserMessage } from "@/lib/errors";
-import { isValidEmail, isValidGstin, isValidPan, parseTaxRate } from "@/lib/validations/schemas";
+import { isValidEmail, isValidGstin, isValidPan, isValidUuid, parseTaxRate } from "@/lib/validations/schemas";
 
 export interface BusinessSettingsData {
   id?: string;
@@ -233,6 +233,9 @@ export async function updateStaffRole(input: { userId: string; newRole: UserRole
   if (!auth.isConfigured || !auth.session) {
     return { success: false, error: "Authenticated database session is required." };
   }
+  if (!isValidUuid(input.userId)) {
+    return { success: false, error: "Invalid user identifier." };
+  }
   if (input.userId === auth.session.userId) {
     return { success: false, error: "Self-modification of roles is prohibited." };
   }
@@ -242,6 +245,25 @@ export async function updateStaffRole(input: { userId: string; newRole: UserRole
 
   try {
     const supabase = await createServerSupabaseClient();
+    // Enforce target-role ceiling: lower-ranked actor cannot alter/demote a higher-ranked account
+    const { data: targetRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", input.userId);
+    const actorCanonical = normalizeRole(auth.session.role);
+    const targetHighest = resolveHighestStaffRole((targetRoles || []).map((r) => r.role));
+    const targetCanonical = normalizeRole(targetHighest?.role);
+    if (
+      targetCanonical &&
+      actorCanonical !== "super_admin" &&
+      (!actorCanonical || ROLE_RANK[targetCanonical] >= ROLE_RANK[actorCanonical])
+    ) {
+      return {
+        success: false,
+        error: "You cannot modify the role of an account with equal or higher privileges.",
+      };
+    }
+
     await supabase.from("user_roles").delete().eq("user_id", input.userId);
     const { error } = await supabase.from("user_roles").insert({
       user_id: input.userId,
@@ -274,12 +296,33 @@ export async function toggleStaffActive(userId: string, isActive: boolean) {
   if (!auth.isConfigured || !auth.session) {
     return { success: false, error: "Authenticated database session is required." };
   }
+  if (!isValidUuid(userId)) {
+    return { success: false, error: "Invalid user identifier." };
+  }
   if (userId === auth.session.userId) {
     return { success: false, error: "You cannot deactivate your own active account." };
   }
 
   try {
     const supabase = await createServerSupabaseClient();
+    const { data: targetRoles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", userId);
+    const actorCanonical = normalizeRole(auth.session.role);
+    const targetHighest = resolveHighestStaffRole((targetRoles || []).map((r) => r.role));
+    const targetCanonical = normalizeRole(targetHighest?.role);
+    if (
+      targetCanonical &&
+      actorCanonical !== "super_admin" &&
+      (!actorCanonical || ROLE_RANK[targetCanonical] >= ROLE_RANK[actorCanonical])
+    ) {
+      return {
+        success: false,
+        error: "You cannot change the status of an account with equal or higher privileges.",
+      };
+    }
+
     const { error } = await supabase.from("profiles").update({ is_active: isActive }).eq("id", userId);
     if (error) throw error;
 

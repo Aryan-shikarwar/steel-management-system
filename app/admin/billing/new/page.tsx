@@ -531,7 +531,7 @@ function CreateInvoiceForm() {
                 <span>Send Invoice on WhatsApp</span>
               </Button>
 
-              <Link href={`/admin/billing/${createdInvoice.id}/print`} target="_blank">
+              <Link href={`/admin/billing/${createdInvoice.id}/print`} target="_blank" rel="noopener noreferrer">
                 <Button type="button" variant="outline" size="sm" className="text-xs bg-white text-slate-700">
                   <Printer className="w-3.5 h-3.5 mr-1.5" />
                   <span>Print Invoice / PDF</span>

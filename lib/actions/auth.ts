@@ -9,7 +9,7 @@ import {
 } from "@/lib/validations/schemas";
 import {
   RATE_LIMIT_POLICIES,
-  checkRateLimit,
+  checkDistributedRateLimit,
   extractClientIp,
   resetRateLimit,
 } from "@/lib/security/rate-limit";
@@ -46,17 +46,27 @@ export async function loginWithPasswordAction(input: {
     return { success: false, error: GENERIC_LOGIN_ERROR };
   }
 
-  const ipLimit = checkRateLimit(`login:ip:${ip}`, {
-    ...RATE_LIMIT_POLICIES.LOGIN,
-    maxAttempts: 15,
-  });
-  const accountLimit = checkRateLimit(
-    `login:acct:${normalizedEmail}:${ip}`,
-    RATE_LIMIT_POLICIES.LOGIN
-  );
+  const [ipLimit, accountIpLimit, accountLimit] = await Promise.all([
+    checkDistributedRateLimit(`login:ip:${ip}`, {
+      ...RATE_LIMIT_POLICIES.LOGIN,
+      maxAttempts: 15,
+    }),
+    checkDistributedRateLimit(
+      `login:acct:${normalizedEmail}:${ip}`,
+      RATE_LIMIT_POLICIES.LOGIN
+    ),
+    checkDistributedRateLimit(`login:acct-global:${normalizedEmail}`, {
+      ...RATE_LIMIT_POLICIES.LOGIN,
+      maxAttempts: 12,
+    }),
+  ]);
 
-  if (!ipLimit.allowed || !accountLimit.allowed) {
-    const retryAfter = Math.max(ipLimit.retryAfterSeconds, accountLimit.retryAfterSeconds);
+  if (!ipLimit.allowed || !accountIpLimit.allowed || !accountLimit.allowed) {
+    const retryAfter = Math.max(
+      ipLimit.retryAfterSeconds,
+      accountIpLimit.retryAfterSeconds,
+      accountLimit.retryAfterSeconds
+    );
     return {
       success: false,
       error: `Too many login attempts. Please wait ${retryAfter} seconds before trying again.`,
@@ -141,7 +151,7 @@ export async function requestPasswordResetAction(input: {
   const userAgent = reqHeaders.get("user-agent") || null;
   const normalizedEmail = (input.email || "").trim().toLowerCase();
 
-  const limit = checkRateLimit(
+  const limit = await checkDistributedRateLimit(
     `reset:${ip}:${normalizedEmail}`,
     RATE_LIMIT_POLICIES.PASSWORD_RESET
   );
@@ -158,13 +168,15 @@ export async function requestPasswordResetAction(input: {
   }
 
   try {
+    // Never derive password reset links from untrusted x-forwarded-host/host headers
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim() || "";
-    const host = reqHeaders.get("x-forwarded-host") || reqHeaders.get("host") || "";
-    const proto = reqHeaders.get("x-forwarded-proto") || "https";
-    const baseOrigin = siteUrl || (host ? `${proto}://${host}` : "");
-    const redirectTo = baseOrigin
-      ? `${baseOrigin.replace(/\/$/, "")}/auth/callback?next=/admin/settings`
-      : undefined;
+    let redirectTo: string | undefined;
+    if (siteUrl.startsWith("https://") || (process.env.NODE_ENV !== "production" && siteUrl.startsWith("http://"))) {
+      redirectTo = `${siteUrl.replace(/\/+$/, "")}/auth/callback?next=/admin/settings`;
+    } else if (process.env.NODE_ENV === "production") {
+      console.error("Password reset skipped: valid HTTPS NEXT_PUBLIC_SITE_URL is not configured.");
+      return { success: true, message: GENERIC_RESET_MESSAGE };
+    }
 
     const supabase = await createServerSupabaseClient();
     await supabase.auth.resetPasswordForEmail(normalizedEmail, {

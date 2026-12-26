@@ -405,12 +405,15 @@ export async function enqueueCustomerNotification(input: {
   discriminator?: string;
 }): Promise<{ success: boolean; id?: string; status?: string; error?: string }> {
   const auth = await authorizeStaffAction(
-    (role) => Boolean(role) && role !== "auditor",
-    "Auditors cannot enqueue customer notifications."
+    (role) => hasPermission(role, "canDispatchWhatsApp"),
+    "Unauthorized. Customer notification dispatch permission is required."
   );
   if (!auth.ok) return { success: false, error: auth.error };
   if (!auth.isConfigured) return { success: false, error: "Database is not configured." };
   if (!input.recipient.trim()) return { success: false, error: "Recipient address/number is required." };
+  if (!Object.prototype.hasOwnProperty.call(DEFAULT_TEMPLATES, input.eventType)) {
+    return { success: false, error: "Invalid notification event type." };
+  }
 
   const tpl = DEFAULT_TEMPLATES[input.eventType];
   const subject = renderNotificationTemplate(tpl.subject, input.variables, input.channel);

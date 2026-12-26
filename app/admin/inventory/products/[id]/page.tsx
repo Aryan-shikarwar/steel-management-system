@@ -368,6 +368,7 @@ export default function ProductDetailPage() {
             <Link
               href={`/products/${product.slug}`}
               target="_blank"
+              rel="noopener noreferrer"
               className="text-xs font-bold text-steel-navy hover:text-amber-800 flex items-center gap-1 bg-white border border-slate-300 px-3 py-1.5 rounded transition-colors"
             >
               <span>View in Public Website</span>

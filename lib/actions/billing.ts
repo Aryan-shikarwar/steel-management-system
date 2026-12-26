@@ -303,6 +303,17 @@ export async function createInvoice(input: CreateInvoiceInput) {
   const session = auth.session;
   const configured = auth.isConfigured;
 
+  // Strictly allowlist initial invoice status and enforce finalization permission on issuance
+  if (input.status !== "draft" && input.status !== "issued") {
+    return { success: false, error: "Initial invoice status must be either 'draft' or 'issued'." };
+  }
+  if (input.status === "issued" && configured && session && !hasPermission(session.role, "canFinalizeInvoice")) {
+    return {
+      success: false,
+      error: "Forbidden. You may create draft invoices, but issuing final invoices requires Accountant, Manager, Owner, or Super Admin permission.",
+    };
+  }
+
   if (!input.customerId || (configured && !isValidUuid(input.customerId))) {
     return { success: false, error: "Please select a valid customer account." };
   }

@@ -76,8 +76,5 @@ export function toUserMessage(err: unknown, fallback: string): string {
   if (isPostgresError(err, "22P02")) {
     return "Invalid input format provided.";
   }
-  if (err instanceof Error && err.message && err.message.length < 200) {
-    return err.message;
-  }
   return fallback;
 }

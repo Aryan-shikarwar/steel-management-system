@@ -204,6 +204,7 @@ export default function GuidedDemoPage() {
             </h1>
           </div>
           <div className="flex flex-wrap gap-2">
+            <Link href="/demo/admin"><Button variant="copper" size="sm">Open Admin Panel Demo</Button></Link>
             <Link href="/architecture"><Button variant="outline" size="sm">Architecture Docs</Button></Link>
             <Link href="/calculator"><Button variant="outline" size="sm">Live Weight Calculator</Button></Link>
             <Link href="/products"><Button variant="primary" size="sm">Technical Catalogue</Button></Link>

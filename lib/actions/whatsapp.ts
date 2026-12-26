@@ -23,6 +23,10 @@ export interface WhatsAppDispatchResponse {
 }
 
 export async function checkWhatsAppStatus() {
+  await requireStaffAccess(
+    canDispatchWhatsApp,
+    "Unauthorized. WhatsApp integration status requires dispatch permission."
+  );
   const config = getWhatsAppConfig();
   return {
     isConfigured: config.isConfigured,

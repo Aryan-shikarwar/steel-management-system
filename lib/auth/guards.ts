@@ -20,6 +20,14 @@ export async function authorizeStaffAction(
 > {
   const isConfigured = isSupabaseConfigured();
   if (!isConfigured) {
+    // Fail closed unconditionally in production; only allow offline preview in non-production
+    if (process.env.NODE_ENV === "production") {
+      return {
+        ok: false,
+        code: "UNAUTHORIZED",
+        error: "Authentication service is unavailable. Access denied.",
+      };
+    }
     return { ok: true, session: null, isConfigured: false };
   }
 

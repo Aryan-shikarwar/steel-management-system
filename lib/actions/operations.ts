@@ -377,6 +377,17 @@ export async function awardSupplierQuote(
     };
   }
 
+  // Verify the selected quote actually belongs to this RFQ (prevents cross-RFQ tampering)
+  const { data: quoteRow } = await supabase
+    .from("supplier_rfq_quotes")
+    .select("id, rfq_id")
+    .eq("id", quoteId)
+    .eq("rfq_id", rfqId)
+    .maybeSingle();
+  if (!quoteRow) {
+    return { success: false, error: "Selected supplier quote does not belong to this RFQ." };
+  }
+
   // Atomic status guard prevents concurrent double-awards
   const { data: updatedRfq, error } = await supabase
     .from("purchase_rfqs")

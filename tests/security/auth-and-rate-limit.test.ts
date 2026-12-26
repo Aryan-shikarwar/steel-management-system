@@ -71,7 +71,7 @@ describe("CSRF same-origin and replay protection", () => {
     assert.equal(authSrc.includes("GENERIC_LOGIN_ERROR"), true);
     assert.equal(authSrc.includes("GENERIC_RESET_MESSAGE"), true);
     assert.equal(authSrc.includes('scope: "global"'), true);
-    assert.equal(authSrc.includes("checkRateLimit"), true);
+    assert.equal(authSrc.includes("checkDistributedRateLimit"), true);
 
     const serverSrc = fs.readFileSync(path.join(root, "lib", "supabase", "server.ts"), "utf-8");
     assert.equal(serverSrc.includes("COOKIE_SECURITY_OPTIONS"), true);

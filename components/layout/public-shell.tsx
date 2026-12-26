@@ -8,7 +8,7 @@ import { Footer } from "@/components/layout/footer";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const isAdminRoute = pathname?.startsWith("/admin");
+  const isAdminRoute = pathname?.startsWith("/admin") || pathname?.startsWith("/demo/admin");
 
   if (isAdminRoute) {
     return <>{children}</>;

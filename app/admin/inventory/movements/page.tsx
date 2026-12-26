@@ -36,10 +36,15 @@ export default function StockMovementsPage() {
   }, [loadData]);
 
   const handleExportCsv = () => {
+    const escapeCsv = (val: unknown) => {
+      const s = String(val ?? "");
+      const guarded = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
+      return `"${guarded.replace(/"/g, '""')}"`;
+    };
     const header = ["Date", "SKU", "Item", "Warehouse", "Type", "Quantity", "Unit", "Reason"];
     const rows = movements.map((m) =>
       [m.created_at, m.sku, m.product_name, m.location_name, m.movement_type, m.quantity, m.unit, m.reason]
-        .map((v) => `"${String(v).replace(/"/g, '""')}"`)
+        .map(escapeCsv)
         .join(",")
     );
     const blob = new Blob([[header.join(","), ...rows].join("\n")], { type: "text/csv;charset=utf-8;" });

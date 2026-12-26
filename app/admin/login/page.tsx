@@ -27,13 +27,24 @@ function LoginForm() {
   const redirectTarget = normalizeSafeRedirectPath(searchParams.get("redirect"), "/admin");
   const urlError = searchParams.get("error");
 
+  const LOGIN_ERROR_MESSAGES: Record<string, string> = {
+    configuration_required:
+      "Supabase backend configuration is required before accessing protected administrative modules.",
+    auth_failed:
+      "Could not authenticate session. Please sign in again.",
+    inactive_account:
+      "Your staff account is inactive. Contact an administrator.",
+    unauthorized:
+      "You do not have permission to access the administrative portal.",
+  };
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(
-    urlError === "configuration_required"
-      ? "Supabase backend configuration is required before accessing protected administrative modules."
-      : urlError || ""
+    urlError && Object.prototype.hasOwnProperty.call(LOGIN_ERROR_MESSAGES, urlError)
+      ? LOGIN_ERROR_MESSAGES[urlError]
+      : ""
   );
   const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
@@ -233,13 +244,20 @@ function LoginForm() {
           Authorized personnel only. Sessions are validated server-side via Supabase Auth with Row Level Security enforced on all transactions.
         </Alert>
 
-        <div className="pt-4 border-t border-concrete text-center">
+        <div className="pt-4 border-t border-silver space-y-3 text-center">
+          <Link
+            href="/demo/admin"
+            className="inline-flex items-center justify-center gap-2 w-full h-10 px-4 rounded-lg bg-mist hover:bg-mist-deep border border-silver text-xs font-medium text-gunmetal transition-colors"
+          >
+            <span>Explore interactive admin demo (no login)</span>
+            <ArrowRight className="w-3.5 h-3.5 text-copper-dark" />
+          </Link>
           <Link
             href="/"
-            className="text-xs font-semibold text-muted hover:text-ink inline-flex items-center gap-1.5 transition-colors"
+            className="text-xs font-medium text-ink-subtle hover:text-gunmetal inline-flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>Return to Public Website</span>
+            <span>Return to public website</span>
           </Link>
         </div>
       </div>

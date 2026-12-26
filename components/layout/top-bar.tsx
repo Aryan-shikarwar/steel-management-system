@@ -17,8 +17,15 @@ export function TopBar() {
         </div>
         <div className="flex items-center gap-4 flex-shrink-0">
           <Link
+            href="/demo/admin"
+            className="text-copper-light hover:text-white transition-colors font-medium"
+          >
+            Admin demo
+          </Link>
+          <span className="hidden sm:inline text-white/25">·</span>
+          <Link
             href="/demo"
-            className="text-[#F8F9FC] hover:text-copper-light transition-colors font-medium"
+            className="hidden sm:inline text-[#F8F9FC] hover:text-copper-light transition-colors font-medium"
           >
             Guided tour
           </Link>
