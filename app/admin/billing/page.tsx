@@ -32,7 +32,7 @@ import {
   cancelInvoiceAction,
 } from "@/lib/actions/billing";
 import { dispatchWhatsAppInvoice } from "@/lib/actions/whatsapp";
-import { InternalDispatchItem } from "@/lib/inventory/allocation";
+import type { InternalDispatchItem } from "@/lib/inventory/allocation";
 
 export default function BillingPage() {
   const [invoices, setInvoices] = useState<BaselineInvoice[]>([]);

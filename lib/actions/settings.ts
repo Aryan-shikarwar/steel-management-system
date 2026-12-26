@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
-import { canManageSettings } from "@/lib/auth/permissions";
+import { canManageSettings, canManageUsers } from "@/lib/auth/permissions";
+import { canGrantRole } from "@/lib/auth/roles";
+import type { UserRoleType } from "@/types/database.types";
 import { toUserMessage } from "@/lib/errors";
 import { isValidEmail, isValidGstin, isValidPan, parseTaxRate } from "@/lib/validations/schemas";
 
@@ -181,6 +183,117 @@ export async function updateBusinessSettings(input: BusinessSettingsData) {
     return { success: true, isConfigured: true };
   } catch (err: unknown) {
     return { success: false, error: toUserMessage(err, "Failed to update business settings.") };
+  }
+}
+
+export async function getStaffUsersAndRoles() {
+  await requireStaffAccess(
+    canManageUsers,
+    "Unauthorized. Owner or Super Admin permission is required to view staff users and roles."
+  );
+  if (!isSupabaseConfigured()) {
+    return { users: [], isConfigured: false };
+  }
+  try {
+    const supabase = await createServerSupabaseClient();
+    const [{ data: profiles, error: pErr }, { data: roles, error: rErr }] = await Promise.all([
+      supabase.from("profiles").select("id, full_name, phone, department, is_active, created_at").order("created_at", { ascending: true }),
+      supabase.from("user_roles").select("user_id, role"),
+    ]);
+    if (pErr) throw pErr;
+    if (rErr) throw rErr;
+
+    const roleMap = new Map<string, string[]>();
+    (roles || []).forEach((r) => {
+      const list = roleMap.get(r.user_id) || [];
+      list.push(r.role);
+      roleMap.set(r.user_id, list);
+    });
+
+    const users = (profiles || []).map((p) => ({
+      ...p,
+      roles: roleMap.get(p.id) || [],
+    }));
+    return { users, isConfigured: true };
+  } catch (err) {
+    return {
+      users: [],
+      isConfigured: true,
+      error: toUserMessage(err, "Failed to load staff accounts."),
+    };
+  }
+}
+
+export async function updateStaffRole(input: { userId: string; newRole: UserRoleType }) {
+  const auth = await authorizeStaffAction(
+    canManageUsers,
+    "Unauthorized. Owner or Super Admin permission is required to manage staff roles."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured || !auth.session) {
+    return { success: false, error: "Authenticated database session is required." };
+  }
+  if (input.userId === auth.session.userId) {
+    return { success: false, error: "Self-modification of roles is prohibited." };
+  }
+  if (!canGrantRole(auth.session.role, input.newRole)) {
+    return { success: false, error: `Your role (${auth.session.role}) cannot grant '${input.newRole}'.` };
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    await supabase.from("user_roles").delete().eq("user_id", input.userId);
+    const { error } = await supabase.from("user_roles").insert({
+      user_id: input.userId,
+      role: input.newRole,
+      granted_by: auth.session.userId,
+    });
+    if (error) throw error;
+
+    await supabase.from("audit_logs").insert({
+      user_id: auth.session.userId,
+      action: "STAFF_ROLE_UPDATED",
+      entity_type: "user_roles",
+      entity_id: input.userId,
+      details: { new_role: input.newRole },
+    });
+
+    revalidatePath("/admin/settings");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: toUserMessage(err, "Failed to update staff role.") };
+  }
+}
+
+export async function toggleStaffActive(userId: string, isActive: boolean) {
+  const auth = await authorizeStaffAction(
+    canManageUsers,
+    "Unauthorized. Owner or Super Admin permission is required."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured || !auth.session) {
+    return { success: false, error: "Authenticated database session is required." };
+  }
+  if (userId === auth.session.userId) {
+    return { success: false, error: "You cannot deactivate your own active account." };
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase.from("profiles").update({ is_active: isActive }).eq("id", userId);
+    if (error) throw error;
+
+    await supabase.from("audit_logs").insert({
+      user_id: auth.session.userId,
+      action: isActive ? "STAFF_REACTIVATED" : "STAFF_DEACTIVATED",
+      entity_type: "profiles",
+      entity_id: userId,
+    });
+
+    revalidatePath("/admin/settings");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: toUserMessage(err, "Failed to update staff status.") };
   }
 }
 

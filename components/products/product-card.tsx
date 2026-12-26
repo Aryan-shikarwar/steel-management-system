@@ -1,156 +1,132 @@
-"use client";
-
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
-import { MessageSquare, ArrowRight, FileText } from "lucide-react";
+import { ArrowRight, Plus, Scale } from "lucide-react";
 import { ProductItem } from "@/lib/data/products";
-import { Button } from "@/components/ui/button";
-import { Modal } from "@/components/ui/modal";
-import { QuoteForm } from "@/components/forms/quote-form";
+import { getTechnicalProfile } from "@/lib/data/product-specs";
 import { IndustrialImage } from "@/components/ui/industrial-image";
-import { siteConfig } from "@/lib/config/site";
-import { formatWhatsAppMessage } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 
 interface ProductCardProps {
   product: ProductItem;
+  isCompared?: boolean;
+  onToggleCompare?: (product: ProductItem) => void;
+  onAddToBasket?: (product: ProductItem) => void;
+  compareDisabled?: boolean;
 }
 
-export function ProductCard({ product }: ProductCardProps) {
-  const [isQuoteOpen, setIsQuoteOpen] = useState(false);
-
-  const whatsappUrl = `https://wa.me/${siteConfig.contact.whatsapp.number}?text=${formatWhatsAppMessage(
-    product.name,
-    product.category
-  )}`;
+export function ProductCard({
+  product,
+  isCompared = false,
+  onToggleCompare,
+  onAddToBasket,
+  compareDisabled = false,
+}: ProductCardProps) {
+  const tech = getTechnicalProfile(product);
 
   return (
-    <>
-      <div className="h-full flex flex-col justify-between bg-white border border-slate-200 rounded-sm overflow-hidden hover:shadow-card-hover transition-all duration-200 group text-left">
-        {/* Top & Middle Content Container */}
-        <div className="flex-1 flex flex-col">
-          {/* Uniform Product Image Container */}
-          <div className="relative h-52 w-full overflow-hidden bg-steel-navy">
-            <IndustrialImage
-              src={product.image}
-              fallbackSrc={product.fallbackImage}
-              alt={product.name}
-              overlay={false}
-              className="group-hover:scale-105 transition-transform duration-300"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-steel-navy/70 via-transparent to-transparent pointer-events-none" />
-
-            {/* Product Category Pill */}
-            <div className="absolute top-3 left-3 z-10">
-              <span className="bg-steel-navy/95 text-white text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-sm border border-steel-graphite">
-                {product.category}
-              </span>
-            </div>
-
-            {/* Demonstration Notice Badge */}
-            {product.isDemonstration && (
-              <div className="absolute top-3 right-3 z-10">
-                <span className="bg-steel-yellow text-steel-navy text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-sm shadow-sm">
-                  Demo Spec
-                </span>
-              </div>
-            )}
-
-            {/* Grade Indicator Tag Inside Image */}
-            <div className="absolute bottom-2.5 left-3 right-3 flex justify-between items-center text-white z-10 pointer-events-none">
-              <span className="text-xs font-bold text-steel-yellow">
-                Grade: {product.grade}
-              </span>
-            </div>
-          </div>
-
-          {/* Details Body */}
-          <div className="p-5 flex-1 flex flex-col space-y-3">
-            {/* Product Title (Constrained to 2 lines for vertical alignment) */}
-            <h3 className="font-bold text-base text-steel-navy group-hover:text-amber-600 transition-colors line-clamp-2 min-h-[3rem]">
-              <Link href={`/products/${product.slug}`} className="hover:underline">
-                {product.name}
-              </Link>
-            </h3>
-
-            {/* Short Description (Constrained to 2 lines for uniform card baseline) */}
-            <p className="text-xs text-slate-600 line-clamp-2 leading-relaxed min-h-[2.5rem]">
-              {product.shortDescription}
-            </p>
-
-            {/* Structured Specifications Matrix Box */}
-            <div className="mt-auto bg-steel-off-white/90 p-3 rounded-sm space-y-1.5 text-xs text-slate-700 border border-slate-200/80">
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Size / Profile:</span>
-                <span className="font-bold text-steel-navy text-right truncate max-w-[150px]">
-                  {product.size}
-                </span>
-              </div>
-              <div className="flex justify-between items-center">
-                <span className="text-slate-500 font-medium">Supply Unit:</span>
-                <span className="font-semibold text-steel-navy text-right truncate max-w-[150px]">
-                  {product.availableUnits}
-                </span>
-              </div>
-              {product.weightEst && (
-                <div className="flex justify-between items-center">
-                  <span className="text-slate-500 font-medium">Est. Weight:</span>
-                  <span className="font-mono font-semibold text-steel-navy text-right">
-                    {product.weightEst}
-                  </span>
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Bottom Aligned Action Controls */}
-        <div className="p-5 pt-0 mt-auto space-y-2.5">
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsQuoteOpen(true)}
-              className="w-full h-10 text-xs font-bold justify-center border-slate-300 hover:border-steel-navy"
-            >
-              <FileText className="w-3.5 h-3.5 mr-1.5" />
-              <span>Quote</span>
-            </Button>
-
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center font-bold rounded-sm text-xs bg-emerald-600 hover:bg-emerald-700 text-white h-10 px-3 transition-colors shadow-sm"
-              aria-label={`Enquire about ${product.name} on WhatsApp`}
-            >
-              <MessageSquare className="w-3.5 h-3.5 mr-1.5" />
-              <span>WhatsApp</span>
-            </a>
-          </div>
-
-          <Link
-            href={`/products/${product.slug}`}
-            className="w-full inline-flex items-center justify-center text-xs font-bold text-steel-navy hover:text-amber-600 py-1 transition-colors group-hover:underline"
-          >
-            <span>View Full Specifications</span>
-            <ArrowRight className="w-3 h-3 ml-1" />
-          </Link>
-        </div>
+    <article
+      className={cn(
+        "group bg-mineral-surface border flex flex-col transition-colors duration-150",
+        isCompared ? "border-oxide" : "border-mineral-border hover:border-basalt"
+      )}
+    >
+      {/* Clean specification header — NO "Demo Spec" badge clutter */}
+      <div className="px-3.5 py-2 border-b border-mineral-border bg-mineral-deep flex items-center justify-between gap-2 font-mono text-[10px] uppercase tracking-[0.06em]">
+        <span className="text-basalt font-semibold truncate">{tech.productCode}</span>
+        <span className="text-slag truncate">{tech.standardSpec}</span>
       </div>
 
-      {/* Quote Request Modal */}
-      <Modal
-        isOpen={isQuoteOpen}
-        onClose={() => setIsQuoteOpen(false)}
-        title={`Enquiry for ${product.name}`}
-        subtitle={`Category: ${product.category} • Grade: ${product.grade}`}
+      <Link
+        href={`/products/${product.slug}`}
+        className="relative aspect-[16/10] bg-mineral-deep overflow-hidden block border-b border-mineral-border"
       >
-        <QuoteForm
-          defaultCategory={product.categorySlug}
-          defaultProduct={product.name}
-          onSuccess={() => setIsQuoteOpen(false)}
+        <IndustrialImage
+          src={product.image}
+          fallbackSrc={product.fallbackImage}
+          alt={product.name}
         />
-      </Modal>
-    </>
+      </Link>
+
+      <div className="p-4 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-3">
+          <div>
+            <p className="font-mono text-[10px] font-medium uppercase tracking-[0.08em] text-oxide-dark">
+              {product.category} · {tech.materialGrade}
+            </p>
+            <Link href={`/products/${product.slug}`}>
+              <h3 className="font-heading text-xl font-bold uppercase leading-tight text-basalt group-hover:text-oxide-dark transition-colors mt-1">
+                {product.name}
+              </h3>
+            </Link>
+          </div>
+
+          <dl className="grid grid-cols-2 border-t border-b border-mineral-border divide-x divide-mineral-border text-[11px]">
+            <div className="py-2 pr-2">
+              <dt className="font-mono text-[9px] uppercase tracking-[0.08em] text-slag-muted">
+                Thickness
+              </dt>
+              <dd className="font-mono font-medium text-basalt truncate mt-0.5 tabular-nums">
+                {tech.thicknessLabel}
+              </dd>
+            </div>
+            <div className="py-2 pl-2.5">
+              <dt className="font-mono text-[9px] uppercase tracking-[0.08em] text-slag-muted">
+                Est. Wt / m
+              </dt>
+              <dd className="font-mono font-medium text-basalt truncate mt-0.5 tabular-nums">
+                {tech.theoreticalWeightPerMeterKg !== null
+                  ? `${tech.theoreticalWeightPerMeterKg.toFixed(3)} kg/m`
+                  : "Unavailable"}
+              </dd>
+            </div>
+          </dl>
+
+          <p className="font-mono text-[10px] text-slag truncate">
+            Finish: {tech.finishLabel}
+          </p>
+        </div>
+
+        <div className="space-y-2">
+          <Link
+            href={`/products/${product.slug}`}
+            className="w-full inline-flex items-center justify-center gap-1.5 h-9 px-3 bg-pine text-mineral-surface hover:bg-pine-hover rounded-sm text-xs font-semibold uppercase tracking-[0.05em] transition-colors"
+          >
+            <span>Technical Sheet</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+
+          {(onToggleCompare || onAddToBasket) && (
+            <div className="grid grid-cols-2 gap-1.5">
+              {onToggleCompare && (
+                <button
+                  type="button"
+                  disabled={!isCompared && compareDisabled}
+                  onClick={() => onToggleCompare(product)}
+                  className={cn(
+                    "h-8 px-2 border rounded-sm font-mono text-[10px] uppercase tracking-[0.05em] inline-flex items-center justify-center gap-1 transition-colors disabled:opacity-40 disabled:cursor-not-allowed",
+                    isCompared
+                      ? "bg-oxide text-mineral-surface border-oxide"
+                      : "bg-mineral text-basalt border-mineral-border-strong hover:border-basalt"
+                  )}
+                >
+                  <Scale className="w-3 h-3" />
+                  <span>{isCompared ? "Comparing" : "Compare"}</span>
+                </button>
+              )}
+              {onAddToBasket && (
+                <button
+                  type="button"
+                  onClick={() => onAddToBasket(product)}
+                  className="h-8 px-2 border border-mineral-border-strong bg-mineral-surface hover:border-pine hover:bg-pine-soft text-basalt rounded-sm font-mono text-[10px] uppercase tracking-[0.05em] inline-flex items-center justify-center gap-1 transition-colors"
+                >
+                  <Plus className="w-3 h-3 text-pine" />
+                  <span>Quote Basket</span>
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }

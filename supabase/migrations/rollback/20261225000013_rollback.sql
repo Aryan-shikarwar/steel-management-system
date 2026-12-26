@@ -1,0 +1,16 @@
+-- =============================================================================
+-- Companion Rollback Note for Migration 013 (user_role_type Enum Expansion)
+-- =============================================================================
+-- PostgreSQL does NOT support ALTER TYPE ... DROP VALUE.
+-- Because the 7 added enum literals ('super_admin', 'manager', 'accountant',
+-- 'inventory_manager', 'sales_executive', 'warehouse_staff', 'auditor') are
+-- strictly additive and unused if Migration 014 is rolled back, leaving them in
+-- place is safe and avoids destructive enum recreation / table locks.
+--
+-- If removal is ever legally/operationally required:
+--   1. Ensure ZERO rows in public.user_roles reference the added values.
+--   2. Create public.user_role_type_old AS ENUM ('owner','admin','sales_staff','inventory_staff').
+--   3. ALTER TABLE public.user_roles ALTER COLUMN role TYPE ... USING role::text::...
+--   4. DROP TYPE public.user_role_type; ALTER TYPE ... RENAME TO user_role_type;
+-- =============================================================================
+SELECT 'No-op: PostgreSQL enum values added by Migration 013 are safely retained.' AS rollback_status;

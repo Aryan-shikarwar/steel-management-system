@@ -1,10 +1,25 @@
-import { createServerSupabaseClient, createAdminClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { requireStaffAccess } from "@/lib/auth/guards";
+import { canCancelInvoice, canManageBilling, hasPermission } from "@/lib/auth/permissions";
 import {
   BASELINE_PRODUCTS,
   BASELINE_LOCATIONS,
   BASELINE_MOVEMENTS,
 } from "@/lib/data/inventory-baseline";
+
+/**
+ * Runtime server-only boundary — prevents accidental inclusion or execution
+ * in browser bundles without adding an external dependency.
+ */
+function assertServerOnly(): void {
+  if (typeof window !== "undefined") {
+    throw new Error(
+      "CRITICAL SECURITY VIOLATION: lib/inventory/allocation.ts is server-only and cannot run in the browser."
+    );
+  }
+}
+assertServerOnly();
 
 // -----------------------------------------------------------------------------
 // TYPES & DATA CONTRACTS
@@ -70,6 +85,7 @@ export interface AllocationItemRequest {
 export async function getWarehouseStockForVariant(
   variantId: string
 ): Promise<WarehouseStockDetail[]> {
+  assertServerOnly();
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -115,8 +131,13 @@ export async function getWarehouseStockForVariant(
     return details;
   }
 
+  await requireStaffAccess(
+    (role) => hasPermission(role, "canAccessInventory") || hasPermission(role, "canAccessInvoicing"),
+    "Unauthorized. Inventory or billing read permission is required to view warehouse stock."
+  );
+
   try {
-    const adminSupabase = createAdminClient();
+    const adminSupabase = await createServerSupabaseClient();
 
     // 1. Fetch active warehouses
     const { data: locations, error: locErr } = await adminSupabase
@@ -203,6 +224,13 @@ export async function getWarehouseStockForVariant(
 export async function calculateMultiWarehouseAllocation(
   items: AllocationItemRequest[]
 ): Promise<MultiWarehouseAllocationResponse> {
+  assertServerOnly();
+  if (isSupabaseConfigured()) {
+    await requireStaffAccess(
+      (role) => hasPermission(role, "canAccessInventory") || hasPermission(role, "canAccessInvoicing"),
+      "Unauthorized. Inventory or billing permission is required to calculate warehouse allocations."
+    );
+  }
   const results: LineItemAllocationResult[] = [];
   let canFulfillAll = true;
   const errorMessages: string[] = [];
@@ -219,7 +247,7 @@ export async function calculateMultiWarehouseAllocation(
 
     if (isSupabaseConfigured()) {
       try {
-        const adminSupabase = createAdminClient();
+        const adminSupabase = await createServerSupabaseClient();
         const { data: v } = await adminSupabase
           .from("product_variants")
           .select("sku, variant_name, primary_unit, products(name)")
@@ -482,14 +510,20 @@ export interface FinalizeAllocationsParams {
 export async function persistInvoiceStockAllocations(
   params: FinalizeAllocationsParams
 ): Promise<{ success: boolean; error?: string }> {
+  assertServerOnly();
   const configured = isSupabaseConfigured();
 
   if (!configured) {
     return { success: true };
   }
 
+  await requireStaffAccess(
+    canManageBilling,
+    "Unauthorized. Billing permission is required to persist stock allocations."
+  );
+
   try {
-    const adminSupabase = createAdminClient();
+    const adminSupabase = await createServerSupabaseClient();
 
     for (const item of params.items) {
       for (const alloc of item.allocations) {
@@ -597,14 +631,20 @@ export async function releaseInvoiceStockAllocations(
   cancelledBy: string,
   reason: string = "Invoice cancelled"
 ): Promise<{ success: boolean; error?: string }> {
+  assertServerOnly();
   const configured = isSupabaseConfigured();
 
   if (!configured) {
     return { success: true };
   }
 
+  await requireStaffAccess(
+    canCancelInvoice,
+    "Unauthorized. Invoice cancellation permission is required to release stock allocations."
+  );
+
   try {
-    const adminSupabase = createAdminClient();
+    const adminSupabase = await createServerSupabaseClient();
 
     // 1. Fetch current invoice status
     const { data: invoice } = await adminSupabase
@@ -706,6 +746,7 @@ export interface InternalDispatchItem {
 export async function getInvoiceInternalDispatchDetails(
   invoiceId: string
 ): Promise<InternalDispatchItem[]> {
+  assertServerOnly();
   const configured = isSupabaseConfigured();
 
   if (!configured) {
@@ -739,8 +780,13 @@ export async function getInvoiceInternalDispatchDetails(
     ];
   }
 
+  await requireStaffAccess(
+    (role) => hasPermission(role, "canAccessInvoicing") || hasPermission(role, "canAccessInventory"),
+    "Unauthorized. Billing or inventory read permission is required to view internal dispatch details."
+  );
+
   try {
-    const adminSupabase = createAdminClient();
+    const adminSupabase = await createServerSupabaseClient();
     const { data: rows } = await adminSupabase
       .from("invoice_item_allocations")
       .select(`

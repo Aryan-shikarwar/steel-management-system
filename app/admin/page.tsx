@@ -1,397 +1,483 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  Package,
-  Layers,
-  FileText,
-  Users,
-  Receipt,
-  Truck,
-  TrendingUp,
-  AlertTriangle,
-  CheckCircle2,
   ArrowRight,
-  ShieldAlert,
-  ArrowUpRight,
-  ArrowDownRight,
-  History,
-  FileSpreadsheet,
-  AlertCircle,
   Plus,
   RefreshCw,
-  ChevronRight,
+  Truck,
+  AlertCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { DataTable, type DataTableColumn } from "@/components/admin/data-table";
 import {
   getInventoryDashboardStats,
-  InventoryStats,
+  getPurchases,
+  type InventoryStats,
 } from "@/lib/actions/inventory";
+import { getQuotations } from "@/lib/actions/quotations";
+import { getOutstandingInvoices } from "@/lib/actions/payments";
+import { getDispatches } from "@/lib/actions/logistics";
+
+interface MovementRow {
+  id: string;
+  sku: string;
+  productName: string;
+  movementType: string;
+  quantity: number;
+  unit: string;
+  locationName: string;
+  reason: string;
+  createdAt: string;
+}
+
+type PeriodKey = "7d" | "30d" | "90d" | "all";
+
+function formatInr(amount: number): string {
+  return `₹${Math.round(amount).toLocaleString("en-IN")}`;
+}
 
 export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<InventoryStats | null>(null);
+  const [period, setPeriod] = useState<PeriodKey>("30d");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [stats, setStats] = useState<InventoryStats | null>(null);
+  const [pendingPoCount, setPendingPoCount] = useState(0);
+  const [pendingQuotesCount, setPendingQuotesCount] = useState(0);
+  const [awaitingDispatchCount, setAwaitingDispatchCount] = useState(0);
+  const [outstandingTotal, setOutstandingTotal] = useState(0);
+  const [paymentsReceivedTotal, setPaymentsReceivedTotal] = useState(0);
+  const [outstandingCount, setOutstandingCount] = useState(0);
 
-  const loadStats = async () => {
+  const loadAll = async () => {
     setLoading(true);
     setLoadError(null);
     try {
-      const data = await getInventoryDashboardStats();
-      setStats(data);
+      const [invStats, purchasesRes, quotesRes, outstandingRes, dispatchesRes] =
+        await Promise.allSettled([
+          getInventoryDashboardStats(),
+          getPurchases(),
+          getQuotations(),
+          getOutstandingInvoices(),
+          getDispatches(),
+        ]);
+
+      if (invStats.status === "fulfilled") setStats(invStats.value);
+      if (purchasesRes.status === "fulfilled") {
+        const list = purchasesRes.value.purchases || [];
+        setPendingPoCount(list.filter((p) => p.status !== "received" && p.status !== "cancelled").length);
+      }
+      if (quotesRes.status === "fulfilled") {
+        const list = quotesRes.value.quotations || [];
+        setPendingQuotesCount(
+          list.filter((q) => q.status === "draft" || q.status === "submitted" || q.status === "priced").length
+        );
+      }
+      if (outstandingRes.status === "fulfilled") {
+        const list = outstandingRes.value.invoices || [];
+        setOutstandingCount(list.length);
+        setOutstandingTotal(list.reduce((sum, inv) => sum + Number(inv.balance_amount || 0), 0));
+        setPaymentsReceivedTotal(list.reduce((sum, inv) => sum + Number(inv.paid_amount || 0), 0));
+      }
+      if (dispatchesRes.status === "fulfilled") {
+        setAwaitingDispatchCount(
+          dispatchesRes.value.filter((d) => d.status === "draft" || d.status === "loading").length
+        );
+      }
     } catch (err) {
-      console.error("Dashboard error:", err);
-      setLoadError(
-        err instanceof Error ? err.message : "Failed to load dashboard statistics."
-      );
+      setLoadError(err instanceof Error ? err.message : "Failed to load operational metrics.");
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
-    loadStats();
+    loadAll();
   }, []);
 
+  const warehouseBars = stats?.warehouseBreakdown || [];
+  const totalPhysical = warehouseBars.reduce((s, w) => s + w.physicalStock, 0);
+  const totalAvailable = warehouseBars.reduce((s, w) => s + w.availableStock, 0);
+  const totalReserved = Math.max(0, totalPhysical - totalAvailable);
+  const maxWarehouse = Math.max(1, ...warehouseBars.map((w) => w.physicalStock));
+
+  const cutoffMs =
+    period === "all"
+      ? 0
+      : Date.now() - (period === "7d" ? 7 : period === "30d" ? 30 : 90) * 86_400_000;
+
+  const movementRows: MovementRow[] = (stats?.recentMovements || [])
+    .filter((m) => cutoffMs === 0 || new Date(m.created_at).getTime() >= cutoffMs)
+    .map((m, i) => ({
+      id: m.id || `mov-${i}`,
+      sku: m.sku,
+      productName: m.product_name,
+      movementType: m.movement_type,
+      quantity: m.quantity,
+      unit: m.unit,
+      locationName: m.location_name,
+      reason: m.reason,
+      createdAt: m.created_at,
+    }));
+
+  const inwardTotal = movementRows
+    .filter((r) => r.quantity > 0)
+    .reduce((sum, r) => sum + r.quantity, 0);
+  const outwardTotal = movementRows
+    .filter((r) => r.quantity < 0)
+    .reduce((sum, r) => sum + Math.abs(r.quantity), 0);
+  const flowMax = Math.max(1, inwardTotal, outwardTotal);
+
+  const movementColumns: DataTableColumn<MovementRow>[] = [
+    {
+      key: "sku",
+      header: "SKU",
+      mono: true,
+      sortable: true,
+      render: (r) => <span className="font-semibold text-basalt dark:text-mineral-surface">{r.sku}</span>,
+    },
+    {
+      key: "productName",
+      header: "Material",
+      sortable: true,
+      render: (r) => <span className="truncate block max-w-[200px]">{r.productName}</span>,
+    },
+    {
+      key: "movementType",
+      header: "Direction / Type",
+      sortable: true,
+      render: (r) => (
+        <Badge variant={r.quantity > 0 ? "success" : "copper"}>
+          {r.movementType.replace(/_/g, " ")}
+        </Badge>
+      ),
+    },
+    {
+      key: "locationName",
+      header: "Warehouse",
+      sortable: true,
+      render: (r) => r.locationName,
+    },
+    {
+      key: "reason",
+      header: "Reference / Reason",
+      defaultHidden: true,
+      render: (r) => <span className="text-slag truncate block max-w-[200px]">{r.reason || "—"}</span>,
+    },
+    {
+      key: "quantity",
+      header: "Quantity",
+      align: "right",
+      mono: true,
+      sortable: true,
+      sortValue: (r) => r.quantity,
+      render: (r) => (
+        <span className={r.quantity > 0 ? "text-pine dark:text-[#CBE0D5] font-semibold" : "text-oxide-dark dark:text-oxide-light font-semibold"}>
+          {r.quantity > 0 ? "+" : ""}
+          {r.quantity.toLocaleString("en-IN")} {r.unit}
+        </span>
+      ),
+    },
+  ];
+
+  // Calm warm-neutral 10-KPI ledger strip + Stock Movement History table (#11)
+  const stockMetrics = [
+    {
+      label: "Inventory Valuation",
+      value: loading ? "Loading…" : formatInr(stats?.totalValuationInr ?? 0),
+      note: stats?.isConfigured ? "Live weighted balance" : "Preview baseline",
+    },
+    {
+      label: "Physical Stock",
+      value: loading ? "Loading…" : totalPhysical.toLocaleString("en-IN"),
+      note: "All yards combined",
+    },
+    {
+      label: "Available Stock",
+      value: loading ? "Loading…" : totalAvailable.toLocaleString("en-IN"),
+      note: "Unreserved units",
+    },
+    {
+      label: "Reserved Stock",
+      value: loading ? "Loading…" : totalReserved.toLocaleString("en-IN"),
+      note: "Allocated to orders",
+    },
+    {
+      label: "Low / Out of Stock",
+      value: loading ? "Loading…" : `${(stats?.lowStockCount ?? 0) + (stats?.outOfStockCount ?? 0)}`,
+      note: `${stats?.outOfStockCount ?? 0} out · ${stats?.lowStockCount ?? 0} reorder`,
+      href: "/admin/inventory/low-stock",
+    },
+  ];
+
+  const commercialMetrics = [
+    {
+      label: "Pending Purchase Orders",
+      value: loading ? "Loading…" : String(pendingPoCount),
+      note: pendingPoCount === 0 ? "None open in DB" : "Awaiting receipt",
+      href: "/admin/inventory/purchases",
+    },
+    {
+      label: "Pending Quotations",
+      value: loading ? "Loading…" : String(pendingQuotesCount),
+      note: pendingQuotesCount === 0 ? "Queue clear" : "Draft / submitted",
+      href: "/admin/quotations",
+    },
+    {
+      label: "Orders Awaiting Fulfilment",
+      value: loading ? "Loading…" : String(awaitingDispatchCount),
+      note: awaitingDispatchCount === 0 ? "No pending manifests" : "Draft / loading",
+      href: "/admin/logistics",
+    },
+    {
+      label: "Outstanding Invoices",
+      value: loading ? "Loading…" : formatInr(outstandingTotal),
+      note: `${outstandingCount} open invoice${outstandingCount === 1 ? "" : "s"}`,
+      href: "/admin/billing/payments",
+    },
+    {
+      label: "Payments Received (Open)",
+      value: loading ? "Loading…" : formatInr(paymentsReceivedTotal),
+      note: "Partial settlements",
+      href: "/admin/billing/payments",
+    },
+  ];
+
   return (
-    <div className="space-y-8 max-w-7xl mx-auto font-sans">
-      {/* Top Welcome / Header */}
-      <div className="bg-white p-6 sm:p-8 rounded-sm border border-slate-200 shadow-sm space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-amber-800 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
-                Central Commercial Depot
-              </span>
-              <span className="text-[11px] font-medium text-slate-500">
-                ERP Management Engine
-              </span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-steel-navy mt-1">
-              Operations &amp; Inventory Overview
-            </h1>
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 max-w-2xl">
-              Live executive view of physical steel stock balances, procurement receipts, and commercial activity.
-            </p>
+    <div className="space-y-6 max-w-7xl mx-auto">
+      {/* Operational Header + Period Filter */}
+      <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 border-b border-basalt pb-5">
+        <div className="space-y-1">
+          <div className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.1em]">
+            <Badge variant={stats?.isConfigured ? "success" : "copper"}>
+              {stats?.isConfigured ? "Live PostgreSQL" : "Database Unconfigured — Preview"}
+            </Badge>
+            <span className="text-slag">No invented financial statistics</span>
           </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Link href="/admin/inventory/purchases/new">
-              <Button variant="outline" size="sm" className="bg-white">
-                <Truck className="w-3.5 h-3.5 mr-1.5 text-steel-navy" />
-                <span>Receive Inward</span>
-              </Button>
-            </Link>
-
-            <Link href="/admin/inventory">
-              <Button variant="primary" size="sm">
-                <span>Manage Stock Ledger</span>
-                <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-              </Button>
-            </Link>
-          </div>
+          <h2 className="font-heading text-3xl font-bold uppercase text-basalt dark:text-mineral-surface leading-none pt-1">
+            Operations Overview
+          </h2>
         </div>
 
-        {/* Loading / Error State */}
-        {loading && !stats && (
-          <div className="p-3 bg-slate-50 rounded border border-slate-200 text-xs text-slate-500">
-            Loading live operational metrics...
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="inline-flex border border-mineral-border-strong bg-mineral-surface dark:bg-basalt-900 dark:border-basalt-700" role="group" aria-label="Movement period filter">
+            {(["7d", "30d", "90d", "all"] as PeriodKey[]).map((p) => (
+              <button
+                key={p}
+                type="button"
+                onClick={() => setPeriod(p)}
+                className={`px-3 h-8 font-mono text-[10px] uppercase tracking-wider transition-colors ${
+                  period === p
+                    ? "bg-pine text-mineral-surface"
+                    : "text-slag hover:text-basalt dark:text-mineral/70"
+                }`}
+              >
+                {p === "all" ? "All" : p}
+              </button>
+            ))}
           </div>
-        )}
-        {loadError && (
-          <div className="p-3 bg-red-50 rounded border border-red-200 text-xs text-red-800 flex items-center justify-between gap-2">
+          <Button variant="outline" size="sm" onClick={loadAll} isLoading={loading}>
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Refresh</span>
+          </Button>
+          <Link href="/admin/inventory/purchases/new">
+            <Button variant="secondary" size="sm">
+              <Truck className="w-3.5 h-3.5" />
+              <span>Receive PO</span>
+            </Button>
+          </Link>
+          <Link href="/admin/billing/new">
+            <Button variant="primary" size="sm">
+              <Plus className="w-3.5 h-3.5" />
+              <span>New Invoice</span>
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      {loadError && (
+        <div role="alert" className="p-4 bg-[#F7E6E4] border border-[#C98A84] text-xs text-[#7D241C] flex items-center justify-between gap-3">
+          <span className="inline-flex items-center gap-2">
+            <AlertCircle className="w-4 h-4 flex-shrink-0" />
             <span>{loadError}</span>
-            <button
-              type="button"
-              onClick={loadStats}
-              className="font-semibold underline hover:text-red-950"
-            >
-              Retry
-            </button>
-          </div>
-        )}
+          </span>
+          <button type="button" onClick={loadAll} className="font-semibold underline">
+            Retry
+          </button>
+        </div>
+      )}
 
-        {/* Backend Status Notice */}
-        {stats && !stats.isConfigured && (
-          <div className="p-3.5 bg-amber-50/90 rounded border border-amber-300 text-xs text-amber-950 flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
-            <div>
-              <strong className="font-bold">Supabase Backend Configuration Notice:</strong>
-              <p className="text-slate-700 text-[11px] mt-0.5">
-                Displaying verified baseline inventory. To connect to live PostgreSQL tables, set{" "}
-                <code className="font-mono bg-white px-1 py-0.5 rounded border border-amber-200">
-                  NEXT_PUBLIC_SUPABASE_URL
-                </code>{" "}
-                in <code className="font-mono">.env.local</code>.
+      {/* Calm Hairline-Ruled Stock Metrics Strip (1–5) */}
+      <div className="space-y-2">
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slag">
+          Stock Position
+        </p>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-mineral-border dark:bg-basalt-700 border border-mineral-border dark:border-basalt-700">
+          {stockMetrics.map((m) => {
+            const inner = (
+              <div className="p-4 bg-mineral-surface dark:bg-basalt-900 h-full hover:bg-mineral dark:hover:bg-basalt-800 transition-colors">
+                <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-slag">
+                  {m.label}
+                </p>
+                <p className="font-mono text-xl font-semibold text-basalt dark:text-mineral-surface tabular-nums mt-1.5">
+                  {m.value}
+                </p>
+                <p className="text-[11px] text-slag-muted mt-1">{m.note}</p>
+              </div>
+            );
+            return m.href ? (
+              <Link key={m.label} href={m.href}>{inner}</Link>
+            ) : (
+              <div key={m.label}>{inner}</div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Calm Hairline-Ruled Commercial Metrics Strip (6–10) */}
+      <div className="space-y-2">
+        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-slag">
+          Commercial &amp; Fulfilment Queue
+        </p>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-mineral-border dark:bg-basalt-700 border border-mineral-border dark:border-basalt-700">
+          {commercialMetrics.map((m) => (
+            <Link key={m.label} href={m.href} className="p-4 bg-mineral-surface dark:bg-basalt-900 hover:bg-mineral dark:hover:bg-basalt-800 transition-colors">
+              <p className="font-mono text-[10px] uppercase tracking-[0.06em] text-slag">
+                {m.label}
               </p>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Primary KPI Metrics Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <div className="bg-white p-4 rounded-sm border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-            Active Products
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-steel-navy mt-1">
-            {stats ? stats.totalActiveProducts : "--"}
-          </div>
-          <span className="text-[10px] text-slate-500 mt-1 block">In Catalog Master</span>
-        </div>
-
-        <div className="bg-white p-4 rounded-sm border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-            Tracked Variants
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-steel-navy mt-1">
-            {stats ? stats.totalVariants : "--"}
-          </div>
-          <span className="text-[10px] text-slate-500 mt-1 block">Unique SKUs</span>
-        </div>
-
-        <div className="bg-white p-4 rounded-sm border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-            Total Stock Quantity
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-steel-navy mt-1">
-            {stats ? stats.totalStockQuantity.toLocaleString("en-IN") : "--"}
-          </div>
-          <span className="text-[10px] text-slate-500 mt-1 block">Pcs / Bundles / Kg</span>
-        </div>
-
-        <div className="bg-white p-4 rounded-sm border border-slate-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-            Stock Valuation
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-steel-navy mt-1">
-            ₹{stats ? (stats.totalValuationInr / 100000).toFixed(2) + " L" : "--"}
-          </div>
-          <span className="text-[10px] text-slate-500 mt-1 block">Recorded Mill Cost</span>
-        </div>
-
-        <Link
-          href="/admin/inventory/low-stock"
-          className="bg-white p-4 rounded-sm border border-amber-200 hover:border-amber-400 shadow-sm transition-colors group cursor-pointer"
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-800">
-              Low Stock Alerts
-            </span>
-            <AlertTriangle className="w-3.5 h-3.5 text-amber-600 group-hover:scale-110 transition-transform" />
-          </div>
-          <div className="text-xl sm:text-2xl font-black text-amber-800 mt-1">
-            {stats ? stats.lowStockCount : "--"}
-          </div>
-          <span className="text-[10px] text-amber-700 mt-1 block group-hover:underline">
-            Requires Reorder &rarr;
-          </span>
-        </Link>
-
-        <div className="bg-white p-4 rounded-sm border border-red-200 shadow-sm">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-red-800 block">
-            Out of Stock
-          </span>
-          <div className="text-xl sm:text-2xl font-black text-red-700 mt-1">
-            {stats ? stats.outOfStockCount : "--"}
-          </div>
-          <span className="text-[10px] text-red-600 mt-1 block">0 Qty on Hand</span>
+              <p className="font-mono text-xl font-semibold text-basalt dark:text-mineral-surface tabular-nums mt-1.5">
+                {m.value}
+              </p>
+              <p className="text-[11px] text-slag-muted mt-1">{m.note}</p>
+            </Link>
+          ))}
         </div>
       </div>
 
-      {/* Main Split: Recent Ledger Movements & Quick Operations */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Recent Ledger Movements Table */}
-        <div className="lg:col-span-8 bg-white rounded-sm border border-slate-200 shadow-sm overflow-hidden">
-          <div className="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <History className="w-4 h-4 text-steel-yellow" />
-              <h2 className="text-xs font-bold uppercase tracking-wider text-steel-navy">
-                Recent Physical Stock Ledger Movements
-              </h2>
-            </div>
+      {/* Warehouse Distribution Bar Chart (Meaningful Single-Purpose Chart) */}
+      <section className="bg-mineral-surface dark:bg-basalt-900 border border-mineral-border dark:border-basalt-700 p-6 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-mineral-border dark:border-basalt-700 pb-3">
+          <div>
+            <h3 className="font-heading text-lg font-bold uppercase text-basalt dark:text-mineral-surface">
+              Warehouse Physical vs. Available Stock
+            </h3>
+            <p className="text-[11px] text-slag">
+              Physical vs. available balances (after Stock Reservations) grouped by warehouse location code
+            </p>
+          </div>
+          <Link href="/admin/inventory" className="font-mono text-[11px] uppercase tracking-wider text-pine hover:text-oxide-dark inline-flex items-center gap-1">
+            <span>Full Inventory</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </Link>
+        </div>
 
-            <Link
-              href="/admin/inventory/movements"
-              className="text-xs font-bold text-amber-800 hover:underline flex items-center gap-1"
-            >
-              <span>View Full Ledger</span>
-              <ChevronRight className="w-3 h-3" />
+        {warehouseBars.length === 0 ? (
+          <div className="py-8 text-center space-y-3">
+            <p className="text-xs text-slag">
+              No warehouse stock balances recorded yet. Add a product and post opening stock or a Goods Receipt Note.
+            </p>
+            <Link href="/admin/inventory/adjust">
+              <Button size="sm" variant="primary">Record First Stock Movement</Button>
             </Link>
           </div>
-
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse text-xs">
-              <thead>
-                <tr className="bg-steel-navy text-white font-semibold uppercase tracking-wider text-[10px]">
-                  <th className="py-2.5 px-3">Type</th>
-                  <th className="py-2.5 px-3">SKU / Item</th>
-                  <th className="py-2.5 px-3">Reason</th>
-                  <th className="py-2.5 px-3 text-right">Quantity</th>
-                  <th className="py-2.5 px-3">Location</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200 text-slate-700">
-                {stats && stats.recentMovements.length > 0 ? (
-                  stats.recentMovements.map((m) => {
-                    const isInward = ["opening_stock", "purchase_receipt", "customer_return"].includes(m.movement_type);
-                    return (
-                      <tr key={m.id} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 whitespace-nowrap">
-                          {m.movement_type === "opening_stock" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
-                              Opening
-                            </span>
-                          )}
-                          {m.movement_type === "purchase_receipt" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                              +Receipt
-                            </span>
-                          )}
-                          {m.movement_type === "sales_deduction" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">
-                              -Sale
-                            </span>
-                          )}
-                          {m.movement_type === "inventory_adjustment" && (
-                            <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">
-                              Adjust
-                            </span>
-                          )}
-                        </td>
-
-                        <td className="py-2.5 px-3 font-mono font-bold text-steel-navy">
-                          {m.sku}
-                        </td>
-
-                        <td className="py-2.5 px-3 text-slate-600 truncate max-w-[180px]">
-                          {m.reason}
-                        </td>
-
-                        <td className="py-2.5 px-3 text-right whitespace-nowrap">
-                          <span className={`font-mono font-bold ${isInward ? "text-emerald-700" : "text-red-700"}`}>
-                            {isInward ? `+${m.quantity}` : m.quantity}
-                          </span>{" "}
-                          <span className="text-[10px] text-slate-500">{m.unit}</span>
-                        </td>
-
-                        <td className="py-2.5 px-3 text-slate-600 whitespace-nowrap text-[11px]">
-                          {m.location_name}
-                        </td>
-                      </tr>
-                    );
-                  })
-                ) : (
-                  <tr>
-                    <td colSpan={5} className="py-8 text-center text-slate-400">
-                      No stock movements recorded yet.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Quick Operations & Module Navigator */}
-        <div className="lg:col-span-4 space-y-4">
-          <div className="bg-white p-5 rounded-sm border border-slate-200 shadow-sm space-y-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-steel-navy">
-              Fast Inventory Actions
-            </h3>
-
-            <div className="space-y-2">
-              <Link
-                href="/admin/inventory/purchases/new"
-                className="p-3 border border-slate-200 rounded hover:border-steel-navy hover:bg-slate-50 transition-colors flex items-center justify-between block group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-emerald-50 text-emerald-800 flex items-center justify-center font-bold text-xs">
-                    <Truck className="w-4 h-4" />
+        ) : (
+          <div className="space-y-3.5">
+            {warehouseBars.map((w) => {
+              const physPct = Math.max(2, Math.round((w.physicalStock / maxWarehouse) * 100));
+              const availPct = Math.max(0, Math.round((w.availableStock / maxWarehouse) * 100));
+              return (
+                <div key={w.locationId} className="space-y-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-basalt dark:text-mineral">
+                      <span className="font-mono text-[10px] text-oxide-dark mr-2">{w.locationCode}</span>
+                      {w.locationName}
+                    </span>
+                    <span className="font-mono text-[11px] tabular-nums text-slag">
+                      {w.availableStock.toLocaleString("en-IN")} avail · {w.physicalStock.toLocaleString("en-IN")} phys
+                    </span>
                   </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-steel-navy group-hover:underline">
-                      Record Inward Purchase
-                    </h4>
-                    <span className="text-[11px] text-slate-500">Add mill delivery to stock</span>
+                  <div className="relative h-2.5 bg-mineral-deep dark:bg-basalt-800 overflow-hidden">
+                    <div className="h-full bg-mineral-border-strong dark:bg-basalt-600" style={{ width: `${physPct}%` }} />
+                    <div className="absolute inset-y-0 left-0 bg-pine" style={{ width: `${availPct}%` }} />
                   </div>
                 </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-steel-navy" />
-              </Link>
-
-              <Link
-                href="/admin/inventory/adjust"
-                className="p-3 border border-slate-200 rounded hover:border-steel-navy hover:bg-slate-50 transition-colors flex items-center justify-between block group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-amber-50 text-amber-800 flex items-center justify-center font-bold text-xs">
-                    <Layers className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-steel-navy group-hover:underline">
-                      Stock Adjustment / Transfer
-                    </h4>
-                    <span className="text-[11px] text-slate-500">Audit corrections &amp; scrap</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-steel-navy" />
-              </Link>
-
-              <Link
-                href="/admin/inventory/products/new"
-                className="p-3 border border-slate-200 rounded hover:border-steel-navy hover:bg-slate-50 transition-colors flex items-center justify-between block group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-blue-50 text-blue-800 flex items-center justify-center font-bold text-xs">
-                    <Plus className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-steel-navy group-hover:underline">
-                      Add New Product &amp; SKU
-                    </h4>
-                    <span className="text-[11px] text-slate-500">Catalog master registration</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-steel-navy" />
-              </Link>
-
-              <Link
-                href="/admin/billing/new"
-                className="p-3 border border-slate-200 rounded hover:border-steel-navy hover:bg-slate-50 transition-colors flex items-center justify-between block group"
-              >
-                <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded bg-purple-50 text-purple-800 flex items-center justify-center font-bold text-xs">
-                    <Receipt className="w-4 h-4" />
-                  </div>
-                  <div>
-                    <h4 className="text-xs font-bold text-steel-navy group-hover:underline">
-                      Generate Tax Invoice
-                    </h4>
-                    <span className="text-[11px] text-slate-500">Commercial billing &amp; discounts</span>
-                  </div>
-                </div>
-                <ArrowRight className="w-3.5 h-3.5 text-slate-400 group-hover:text-steel-navy" />
-              </Link>
+              );
+            })}
+            <div className="flex items-center gap-5 pt-2 font-mono text-[10px] uppercase tracking-wider text-slag">
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-pine" /> Available
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 bg-mineral-border-strong" /> Physical Total
+              </span>
             </div>
           </div>
+        )}
+      </section>
 
-          {/* Module Links */}
-          <div className="bg-steel-navy p-5 rounded-sm text-white space-y-3">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-steel-yellow block">
-              Phase 3 Live Architecture
-            </span>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Inventory balances are mathematically linked to the PostgreSQL <code className="font-mono text-steel-yellow">stock_movements</code> ledger. No balances can be updated without creating an auditable transaction.
-            </p>
-            <div className="pt-2 border-t border-steel-graphite flex justify-between items-center text-xs">
-              <span className="text-slate-400">Ledger Immutability:</span>
-              <strong className="text-emerald-400 font-mono">ENFORCED</strong>
+      {/* 11. Stock Movement History & Real-Data Flow Summary */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-heading text-lg font-bold uppercase text-basalt dark:text-mineral-surface">
+            Stock Movement History ({period === "all" ? "All Time" : `Last ${period}`})
+          </h3>
+          <Link href="/admin/inventory/movements" className="font-mono text-[11px] uppercase tracking-wider text-pine hover:text-oxide-dark">
+            Full Ledger →
+          </Link>
+        </div>
+
+        {movementRows.length > 0 && (
+          <div className="bg-paper dark:bg-basalt-900 border border-concrete dark:border-basalt-700 p-4 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="space-y-1.5">
+              <div className="flex justify-between font-mono text-[11px]">
+                <span className="uppercase text-ink-muted">Inward Volume (Recorded)</span>
+                <span className="font-semibold text-forest dark:text-[#CBE0D5] tabular-nums">
+                  +{inwardTotal.toLocaleString("en-IN")} units
+                </span>
+              </div>
+              <div className="h-2 bg-mineral-deep dark:bg-basalt-800 overflow-hidden">
+                <div className="h-full bg-forest" style={{ width: `${Math.round((inwardTotal / flowMax) * 100)}%` }} />
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <div className="flex justify-between font-mono text-[11px]">
+                <span className="uppercase text-ink-muted">Outward Volume (Recorded)</span>
+                <span className="font-semibold text-oxide-dark dark:text-oxide-light tabular-nums">
+                  −{outwardTotal.toLocaleString("en-IN")} units
+                </span>
+              </div>
+              <div className="h-2 bg-mineral-deep dark:bg-basalt-800 overflow-hidden">
+                <div className="h-full bg-oxide" style={{ width: `${Math.round((outwardTotal / flowMax) * 100)}%` }} />
+              </div>
             </div>
           </div>
-        </div>
-      </div>
+        )}
+
+        <DataTable
+          data={movementRows}
+          columns={movementColumns}
+          loading={loading}
+          canExport
+          exportFilename={`steelcore-movements-${period}.csv`}
+          searchPlaceholder="Filter SKU, material, or yard..."
+          searchFilter={(row, q) =>
+            row.sku.toLowerCase().includes(q) ||
+            row.productName.toLowerCase().includes(q) ||
+            row.locationName.toLowerCase().includes(q) ||
+            row.movementType.toLowerCase().includes(q)
+          }
+          emptyTitle="No movements in this period"
+          emptyMessage="No stock ledger entries fall within the selected date window. Try expanding the period filter or recording a stock movement."
+          emptyAction={
+            <Link href="/admin/inventory/adjust">
+              <Button size="sm" variant="primary">Record Stock Movement</Button>
+            </Link>
+          }
+          pageSize={8}
+        />
+      </section>
     </div>
   );
 }

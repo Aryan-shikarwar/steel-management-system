@@ -1,49 +1,37 @@
 import React from "react";
 import Link from "next/link";
-import { Phone, Mail, MapPin, Clock } from "lucide-react";
-import { siteConfig } from "@/lib/config/site";
 
 export function TopBar() {
   return (
-    <div className="bg-steel-navy-dark text-slate-300 text-xs border-b border-steel-graphite/40 py-2 hidden md:block">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-        {/* Left: Location & Hours */}
-        <div className="flex items-center space-x-6">
-          <div className="flex items-center space-x-1.5">
-            <MapPin className="w-3.5 h-3.5 text-steel-yellow" />
-            <span>{siteConfig.businessDetails.location}</span>
-          </div>
-          <div className="flex items-center space-x-1.5">
-            <Clock className="w-3.5 h-3.5 text-steel-yellow" />
-            <span>Mon–Sat: 8:30 AM – 8:00 PM</span>
-          </div>
+    <div className="surface-gunmetal text-[#CBD5E1] border-b border-white/10 text-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-9 flex items-center justify-between gap-4">
+        <div className="flex items-center gap-2.5 min-w-0 truncate">
+          <span className="inline-flex items-center gap-1.5 text-copper-light font-medium">
+            <span className="w-1.5 h-1.5 rounded-full bg-copper-light" aria-hidden="true" />
+            Demo build
+          </span>
+          <span className="hidden md:inline text-white/25">·</span>
+          <span className="hidden md:inline truncate text-[#CBD5E1]/90">
+            Steel distribution &amp; inventory ERP using illustrative sample data
+          </span>
         </div>
-
-        {/* Right: Phone & Email */}
-        <div className="flex items-center space-x-6">
-          <a
-            href={siteConfig.contact.phone.link}
-            className="flex items-center space-x-1.5 hover:text-steel-yellow transition-colors"
+        <div className="flex items-center gap-4 flex-shrink-0">
+          <Link
+            href="/demo"
+            className="text-[#F8F9FC] hover:text-copper-light transition-colors font-medium"
           >
-            <Phone className="w-3.5 h-3.5 text-steel-yellow" />
-            <span className="font-semibold">{siteConfig.contact.phone.display}</span>
-          </a>
-          <a
-            href={`mailto:${siteConfig.contact.email.primary}`}
-            className="flex items-center space-x-1.5 hover:text-steel-yellow transition-colors"
-          >
-            <Mail className="w-3.5 h-3.5 text-steel-yellow" />
-            <span>{siteConfig.contact.email.primary}</span>
-          </a>
+            Guided tour
+          </Link>
+          <span className="hidden sm:inline text-white/25">·</span>
           <Link
             href="/admin"
-            className="text-[11px] text-slate-400 hover:text-white uppercase tracking-wider font-medium border-l border-slate-700 pl-4 transition-colors"
+            prefetch={false}
+            className="hidden sm:inline text-[#CBD5E1] hover:text-copper-light font-medium transition-colors"
           >
-            Staff Portal
+            ERP console
           </Link>
         </div>
       </div>
     </div>
   );
 }
-

@@ -1,172 +1,97 @@
 import React from "react";
 import Link from "next/link";
-import {
-  MapPin,
-  Phone,
-  Mail,
-  Clock,
-  ArrowRight,
-  ShieldCheck,
-  Building2,
-  ExternalLink,
-} from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { siteConfig } from "@/lib/config/site";
-import { PRODUCT_CATEGORIES } from "@/lib/data/products";
 
 export function Footer() {
-  const currentYear = 2026;
+  const year = new Date().getFullYear();
 
   return (
-    <footer className="bg-steel-navy text-slate-300 border-t-4 border-steel-yellow">
-      {/* Main Footer Container */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-12">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10">
-          {/* Brand Col (2 cols wide on desktop) */}
-          <div className="lg:col-span-2 space-y-5">
-            <Link href="/" className="flex items-center space-x-3 group">
-              <div className="w-10 h-10 bg-steel-yellow rounded flex items-center justify-center font-black text-steel-navy text-lg shadow">
-                <span>{siteConfig.initials}</span>
+    <footer className="surface-gunmetal text-[#CBD5E1] border-t border-white/10">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10">
+          <div className="lg:col-span-5 space-y-4">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-full bg-[#9A5B00] text-white font-heading font-semibold text-base flex items-center justify-center border border-white/15">
+                {siteConfig.initials}
               </div>
               <div>
-                <span className="text-xl font-black tracking-tight text-white uppercase font-sans">
-                  {siteConfig.shortName}
-                </span>
-                <span className="block text-[11px] font-semibold tracking-widest text-steel-yellow uppercase">
-                  Steel &amp; Hardware ERP
-                </span>
+                <p className="font-heading text-2xl font-medium text-[#F8F9FC] leading-none">
+                  SteelCore ERP
+                </p>
+                <p className="text-xs text-[#94A3B8] mt-1">
+                  Steel distribution &amp; operations platform
+                </p>
               </div>
-            </Link>
-
-            <p className="text-sm text-slate-300 leading-relaxed max-w-sm">
-              Supplying premium structural steel, pipes, plates, channels, and industrial hardware for commercial construction, fabrication workshops, and infrastructure projects.
-            </p>
-
-            <div className="pt-2 text-xs text-slate-400 space-y-1">
-              <p className="font-semibold text-white uppercase tracking-wider text-[11px]">
-                Business Location:
-              </p>
-              <p className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-steel-yellow flex-shrink-0 mt-0.5" />
-                <span>{siteConfig.contact.address.display}</span>
-              </p>
             </div>
+            <p className="text-sm leading-relaxed text-[#CBD5E1]/90 max-w-md">
+              Software platform showcase demonstrating steel inventory ledgers, theoretical section weight calculations, BOQ verification workflows, GST billing, heat and batch traceability, and dispatch tracking.
+            </p>
+            <p className="text-xs font-medium text-copper-light">
+              Demonstration build — not an operating steel supplier.
+            </p>
           </div>
 
-          {/* Quick Links */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-steel-yellow border-b border-steel-graphite pb-2">
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="font-sans text-xs font-semibold tracking-wide text-[#F8F9FC]">
               Navigation
             </h3>
+            <ul className="space-y-2.5 text-sm text-[#CBD5E1]/85">
+              <li><Link href="/" className="hover:text-white transition-colors">Overview</Link></li>
+              <li><Link href="/#platform" className="hover:text-white transition-colors">Platform modules</Link></li>
+              <li><Link href="/products" className="hover:text-white transition-colors">Demo catalogue</Link></li>
+              <li><Link href="/services" className="hover:text-white transition-colors">Fulfillment modes</Link></li>
+              <li><Link href="/about" className="hover:text-white transition-colors">About project</Link></li>
+              <li><Link href="/contact" className="hover:text-white transition-colors">Enquiry form</Link></li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-3 space-y-3">
+            <h3 className="font-sans text-xs font-semibold tracking-wide text-[#F8F9FC]">
+              Tools &amp; documentation
+            </h3>
+            <ul className="space-y-2.5 text-sm text-[#CBD5E1]/85">
+              <li><Link href="/calculator" className="hover:text-white transition-colors">Steel weight calculator</Link></li>
+              <li><Link href="/boq" className="hover:text-white transition-colors">BOQ enquiry builder</Link></li>
+              <li><Link href="/track" className="hover:text-white transition-colors">Public delivery tracker</Link></li>
+              <li><Link href="/admin/analytics" prefetch={false} className="hover:text-white transition-colors">Analytics &amp; reorder advisory</Link></li>
+              <li><Link href="/architecture" className="hover:text-white transition-colors">Engineering architecture</Link></li>
+              <li><Link href="/demo" className="hover:text-white transition-colors">Guided demo sandbox</Link></li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-2 space-y-3">
+            <h3 className="font-sans text-xs font-semibold tracking-wide text-[#F8F9FC]">
+              Demo access
+            </h3>
             <ul className="space-y-2.5 text-sm">
-              {siteConfig.navigation.map((item) => (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    className="hover:text-steel-yellow transition-colors flex items-center group"
-                  >
-                    <ArrowRight className="w-3 h-3 text-steel-yellow mr-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                    <span>{item.title}</span>
-                  </Link>
-                </li>
-              ))}
               <li>
-                <Link
-                  href="/admin"
-                  className="hover:text-steel-yellow transition-colors flex items-center group text-slate-400"
-                >
-                  <ArrowRight className="w-3 h-3 text-steel-yellow mr-2 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  <span>ERP Admin Portal</span>
+                <Link href="/admin" prefetch={false} className="inline-flex items-center gap-1 text-[#F8F9FC] hover:text-copper-light font-medium transition-colors">
+                  <span>ERP console</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </li>
-            </ul>
-          </div>
-
-          {/* Product Categories */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-steel-yellow border-b border-steel-graphite pb-2">
-              Product Categories
-            </h3>
-            <ul className="space-y-2 text-xs">
-              {PRODUCT_CATEGORIES.slice(0, 7).map((cat) => (
-                <li key={cat.id}>
-                  <Link
-                    href={`/products?category=${cat.slug}`}
-                    className="hover:text-white transition-colors block text-slate-300 hover:translate-x-1 duration-150"
-                  >
-                    {cat.name}
-                  </Link>
-                </li>
-              ))}
               <li>
-                <Link
-                  href="/products"
-                  className="text-steel-yellow hover:underline font-semibold block pt-1"
-                >
-                  View All 10 Categories →
+                <Link href="/portal/login" prefetch={false} className="inline-flex items-center gap-1 text-[#CBD5E1] hover:text-copper-light transition-colors">
+                  <span>Customer portal</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
                 </Link>
               </li>
-            </ul>
-          </div>
-
-          {/* Contact & Hours */}
-          <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-widest text-steel-yellow border-b border-steel-graphite pb-2">
-              Contact & Hours
-            </h3>
-            <ul className="space-y-3 text-xs">
               <li>
-                <span className="block text-slate-400 text-[11px] uppercase">Phone Enquiries:</span>
-                <a
-                  href={siteConfig.contact.phone.link}
-                  className="text-white font-bold hover:text-steel-yellow transition-colors text-sm"
-                >
-                  {siteConfig.contact.phone.display}
-                </a>
-              </li>
-              <li>
-                <span className="block text-slate-400 text-[11px] uppercase">WhatsApp Orders:</span>
-                <a
-                  href={siteConfig.contact.whatsapp.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-steel-yellow font-bold hover:underline"
-                >
-                  Chat with Sales Desk
-                </a>
-              </li>
-              <li>
-                <span className="block text-slate-400 text-[11px] uppercase">Email:</span>
-                <a
-                  href={`mailto:${siteConfig.contact.email.primary}`}
-                  className="hover:text-white transition-colors"
-                >
-                  {siteConfig.contact.email.primary}
-                </a>
-              </li>
-              <li className="pt-1">
-                <span className="block text-slate-400 text-[11px] uppercase">Hours:</span>
-                <p className="text-slate-300">{siteConfig.contact.timings.weekdays}</p>
-                <p className="text-slate-400">{siteConfig.contact.timings.sunday}</p>
+                <Link href="/admin/login" prefetch={false} className="inline-flex items-center gap-1 text-[#CBD5E1]/80 hover:text-white transition-colors">
+                  <span>Staff sign-in</span>
+                  <ArrowUpRight className="w-3 h-3" />
+                </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="mt-12 pt-8 border-t border-steel-graphite/80 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-400 gap-4">
-          <p>
-            © {currentYear} {siteConfig.name}. All rights reserved.
-          </p>
-          <div className="flex items-center space-x-6 text-[11px]">
-            <span>Structural Steel &amp; Hardware Management</span>
-            <span>•</span>
-            <Link href="/admin" className="text-slate-400 hover:text-white transition-colors">
-              Staff Portal
-            </Link>
-          </div>
+        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#94A3B8]">
+          <span>© {year} SteelCore ERP — Software showcase &amp; reference architecture</span>
+          <span>Illustrative sample data only · No fabricated business metrics</span>
         </div>
       </div>
     </footer>
   );
 }
-

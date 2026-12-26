@@ -1,129 +1,99 @@
 import React from "react";
 import Link from "next/link";
-import { ShoppingCart, Truck, Factory, ArrowRight, CheckCircle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
+
+const SERVICES = [
+  {
+    id: "retail",
+    href: "/services#retail",
+    code: "SRV-01",
+    title: "Fabricator & Retail Supply",
+    description:
+      "Small-lot structural sections, cut lengths, and workshop dispatch quantities with explicit unit conversion across pieces, metres, and kilograms.",
+    specs: ["Piece & running-metre billing", "Dimensional variant lookup", "Walk-in quotation desk"],
+  },
+  {
+    id: "wholesale",
+    href: "/services#wholesale",
+    code: "SRV-02",
+    title: "Dealer & Wholesale Distribution",
+    description:
+      "Bundle and metric-tonne allocation across multiple warehouses with customer-specific pricing rules and GST-compliant tax invoicing.",
+    specs: ["Multi-warehouse allocation", "Dynamic contract pricing", "Account balance ledger"],
+  },
+  {
+    id: "bulk",
+    href: "/services#bulk",
+    code: "SRV-03",
+    title: "Project & Bulk BOQ Dispatch",
+    description:
+      "Structured Bill of Quantities intake with mandatory human review, heat/batch traceability, and theoretical vs. weighbridge weight reconciliation.",
+    specs: ["Human-verified BOQ intake", "Weighment variance checks", "Heat & MTC dispatch records"],
+  },
+];
 
 export function ServicesSection() {
-  const services = [
-    {
-      icon: ShoppingCart,
-      title: "Retail Steel Supply",
-      badge: "Direct Counter Sales",
-      description:
-        "Flexible piece-rate purchasing for individual homeowners, local gate fabricators, electricians, and interior metalworkers.",
-      features: [
-        "Single-piece to small bundle availability",
-        "Direct vehicle loading at central yard",
-        "Standard length selection (6m)",
-        "Counter quote and immediate bill settlement",
-      ],
-      href: "/services#retail",
-    },
-    {
-      icon: Truck,
-      title: "Wholesale Steel Distribution",
-      badge: "Commercial Trade",
-      description:
-        "Competitive wholesale rates for hardware stockists, regional retailers, and sub-dealers across industrial corridors and districts.",
-      features: [
-        "Tiered wholesale quantity pricing",
-        "Assorted bundle consignments",
-        "Regular scheduled deliveries",
-        "Verified weights & GST compliant invoices",
-      ],
-      href: "/services#wholesale",
-    },
-    {
-      icon: Factory,
-      title: "Bulk Project Enquiries",
-      badge: "Turnkey Contracting",
-      description:
-        "End-to-end material planning and phased delivery for industrial sheds, warehouse builders, and commercial developers.",
-      features: [
-        "Consolidated BOQ quotation assistance",
-        "Direct mill coordination for high tonnage",
-        "Site delivery scheduling via flatbed trucks",
-        "Dedicated corporate inquiry handling",
-      ],
-      href: "/services#bulk",
-    },
-  ];
-
   return (
-    <section className="py-20 bg-steel-navy text-white relative">
-      <div className="absolute inset-0 bg-grid-pattern-dark opacity-20 pointer-events-none" />
-
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="text-center max-w-2xl mx-auto mb-16 space-y-3">
-          <span className="text-xs font-extrabold uppercase tracking-widest text-steel-yellow">
-            Supply Capabilities
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
-            Comprehensive Supply & Distribution Services
-          </h2>
-          <p className="text-sm sm:text-base text-slate-300">
-            Tailored supply modes designed for individual tradesmen, mid-sized fabrication shops, and large-scale industrial builders.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-          {services.map((svc, i) => {
-            const Icon = svc.icon;
-            return (
-              <div
-                key={i}
-                className="bg-steel-navy-light/90 border border-steel-graphite rounded-sm p-8 flex flex-col justify-between hover:border-steel-yellow transition-all duration-200 hover:-translate-y-1 shadow-lg"
+    <section className="py-16 lg:py-20 bg-mineral border-b border-mineral-border">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        {/* Asymmetrical 4 / 8 editorial rail — distinct from Section 01 index grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+            <p className="font-mono text-[11px] font-medium uppercase tracking-[0.14em] text-oxide-dark">
+              03 / Supply Architecture
+            </p>
+            <h2 className="font-heading text-3xl sm:text-4xl font-bold uppercase text-basalt leading-[0.98]">
+              Three commercial fulfillment modes.
+            </h2>
+            <p className="text-sm text-slag leading-relaxed">
+              Whether supplying a single fabrication shop or staging multi-truck structural tonnage for an industrial site, every movement posts to one auditable ledger.
+            </p>
+            <div className="pt-2">
+              <Link
+                href="/services"
+                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-pine hover:text-oxide-dark border-b border-pine hover:border-oxide-dark pb-0.5 transition-colors"
               >
-                <div className="space-y-5">
-                  <div className="flex items-center justify-between">
-                    <div className="w-12 h-12 rounded bg-steel-graphite flex items-center justify-center text-steel-yellow">
-                      <Icon className="w-6 h-6" />
-                    </div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-steel-yellow bg-steel-graphite/60 px-2.5 py-1 rounded">
-                      {svc.badge}
-                    </span>
-                  </div>
+                <span>View Service Specifications</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
 
-                  <div className="space-y-2">
-                    <h3 className="text-xl font-bold text-white">{svc.title}</h3>
-                    <p className="text-xs text-slate-300 leading-relaxed">
-                      {svc.description}
-                    </p>
-                  </div>
-
-                  <div className="pt-2 border-t border-steel-graphite/80 space-y-2">
-                    <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                      Scope Includes:
-                    </p>
-                    <ul className="space-y-1.5 text-xs text-slate-300">
-                      {svc.features.map((feat, fIdx) => (
-                        <li key={fIdx} className="flex items-start gap-2">
-                          <CheckCircle className="w-3.5 h-3.5 text-steel-yellow flex-shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
+          <div className="lg:col-span-8 divide-y divide-basalt border-t border-b border-basalt">
+            {SERVICES.map((svc) => (
+              <div key={svc.id} className="py-7 grid grid-cols-1 sm:grid-cols-12 gap-6 items-start">
+                <div className="sm:col-span-2 font-mono text-xs font-semibold text-oxide-dark tracking-wider">
+                  {svc.code}
                 </div>
-
-                <div className="pt-6">
-                  <Link href={svc.href}>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full justify-center border-slate-600 text-white hover:bg-steel-yellow hover:text-steel-navy hover:border-steel-yellow text-xs"
+                <div className="sm:col-span-10 space-y-3">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="font-heading text-2xl font-bold uppercase text-basalt leading-tight">
+                      {svc.title}
+                    </h3>
+                    <Link
+                      href={svc.href}
+                      className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-pine hover:text-oxide-dark transition-colors"
                     >
-                      <span>Explore Service Details</span>
-                      <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                    </Button>
-                  </Link>
+                      <span>Details</span>
+                      <ArrowRight className="w-3 h-3" />
+                    </Link>
+                  </div>
+                  <p className="text-sm text-slag leading-relaxed max-w-2xl">
+                    {svc.description}
+                  </p>
+                  <div className="flex flex-wrap gap-x-6 gap-y-1 pt-1 font-mono text-[11px] text-basalt">
+                    {svc.specs.map((spec) => (
+                      <span key={spec} className="before:content-['—_'] before:text-oxide">
+                        {spec}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               </div>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
     </section>
   );
 }
-

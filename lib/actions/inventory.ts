@@ -4,7 +4,16 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
-import { canCreateStockMovement, isOwnerOrAdmin } from "@/lib/auth/permissions";
+import {
+  canCreatePurchase,
+  canCreateStockMovement,
+  canManageCatalog,
+  canManageSuppliers,
+  canViewSuppliers,
+  hasPermission,
+} from "@/lib/auth/permissions";
+import { validateStockAdjustmentAuthorization } from "@/lib/security/business-controls";
+import { recordAuditLog } from "@/lib/security/audit";
 import { toUserMessage } from "@/lib/errors";
 import {
   isValidGstin,
@@ -69,6 +78,10 @@ export interface StockMovementInput {
   reason: string;
   referenceDocType?: string;
   referenceDocId?: string;
+  binId?: string | null;
+  idempotencyKey?: string | null;
+  theoreticalWeightKg?: number | null;
+  actualWeightKg?: number | null;
   allowNegativeStockOverride?: boolean;
 }
 
@@ -489,8 +502,8 @@ export async function getInventoryProducts(filterCategory?: string, search?: str
 
 export async function createProduct(input: CreateProductInput) {
   const auth = await authorizeStaffAction(
-    canCreateStockMovement,
-    "Unauthorized. Inventory permission is required to create products."
+    canManageCatalog,
+    "Unauthorized. Catalog management permission is required to create products."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };
@@ -594,8 +607,8 @@ export async function createProduct(input: CreateProductInput) {
 
 export async function archiveProduct(productId: string, archive: boolean = true) {
   const auth = await authorizeStaffAction(
-    canCreateStockMovement,
-    "Unauthorized. Inventory permission is required to archive products."
+    (role) => hasPermission(role, "canArchiveProduct"),
+    "Unauthorized. Product archival permission is required."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };
@@ -644,11 +657,15 @@ export async function recordStockMovement(input: StockMovementInput) {
     };
   }
 
-  if (input.allowNegativeStockOverride && !isOwnerOrAdmin(session?.role)) {
-    return {
-      success: false,
-      error: "Only an owner or administrator may authorize a negative-stock override.",
-    };
+  if (configured && session) {
+    const stockCheck = validateStockAdjustmentAuthorization({
+      role: session.role,
+      quantity: input.quantity,
+      allowNegativeStockOverride: input.allowNegativeStockOverride,
+    });
+    if (!stockCheck.allowed) {
+      return { success: false, error: stockCheck.error };
+    }
   }
 
   if (!isValidUuid(input.variantId)) {
@@ -674,83 +691,40 @@ export async function recordStockMovement(input: StockMovementInput) {
     finalQuantity = -Math.abs(finalQuantity);
   }
 
-  const isDeduction = finalQuantity < 0;
   const targetLocationId = input.locationId || BASELINE_LOCATIONS[0].id;
 
   try {
     const supabase = await createServerSupabaseClient();
 
-    // 3. Strict Negative Stock Prevention Check
-    if (isDeduction && !input.allowNegativeStockOverride) {
-      let currentStock = 0;
-      const { data: balanceRow } = await supabase
-        .from("v_inventory_stock_balances")
-        .select("current_stock")
-        .eq("variant_id", input.variantId)
-        .eq("location_id", targetLocationId)
-        .maybeSingle();
-
-      if (balanceRow) {
-        currentStock = Number(balanceRow.current_stock || 0);
-      } else {
-        const { data: moves } = await supabase
-          .from("stock_movements")
-          .select("quantity")
-          .eq("variant_id", input.variantId)
-          .eq("location_id", targetLocationId);
-
-        currentStock = (moves || []).reduce((acc: number, m: any) => acc + Number(m.quantity || 0), 0);
+    // Atomic PostgreSQL RPC: advisory lock, idempotency check, reservation-aware balance check,
+    // ledger insert, and audit log execute inside ONE database transaction (actor = auth.uid()).
+    const { data: movementId, error: rpcErr } = await supabase.rpc(
+      "rpc_record_stock_movement",
+      {
+        p_variant_id: input.variantId,
+        p_location_id: targetLocationId,
+        p_movement_type: input.movementType,
+        p_quantity: finalQuantity,
+        p_unit: input.unit,
+        p_reason: input.reason.trim(),
+        p_reference_doc_type: input.referenceDocType || "manual",
+        p_reference_doc_id:
+          input.referenceDocId && isValidUuid(input.referenceDocId)
+            ? input.referenceDocId
+            : null,
+        p_bin_id: input.binId && isValidUuid(input.binId) ? input.binId : null,
+        p_idempotency_key: input.idempotencyKey?.trim() || null,
+        p_theoretical_weight_kg: input.theoreticalWeightKg ?? null,
+        p_actual_weight_kg: input.actualWeightKg ?? null,
+        p_allow_negative_override: Boolean(input.allowNegativeStockOverride),
       }
+    );
 
-      if (currentStock + finalQuantity < 0) {
-        return {
-          success: false,
-          error: `Insufficient physical stock in yard. Current balance: ${currentStock} ${input.unit}. Requested deduction: ${Math.abs(finalQuantity)} ${input.unit}. Negative stock is prohibited.`,
-        };
-      }
-    }
-
-    // 4. Insert immutable movement
-    const movementPayload = {
-      variant_id: input.variantId,
-      location_id: targetLocationId,
-      movement_type: input.movementType,
-      quantity: finalQuantity,
-      unit: input.unit,
-      reference_doc_type: input.referenceDocType || "manual",
-      reference_doc_id: input.referenceDocId || null,
-      reason: input.reason.trim(),
-      recorded_by: session?.userId || null,
-    };
-
-    const { data: movement, error: moveErr } = await supabase
-      .from("stock_movements")
-      .insert(movementPayload)
-      .select("id")
-      .single();
-
-    if (moveErr || !movement) {
-      throw moveErr || new Error("Failed to insert stock movement.");
-    }
-
-    // 5. Append to audit log
-    try {
-      await supabase.from("audit_logs").insert({
-        user_id: session?.userId || null,
-        action: "STOCK_MOVEMENT_RECORDED",
-        entity_type: "stock_movements",
-        entity_id: movement?.id || null,
-        details: {
-          movement_type: input.movementType,
-          quantity: finalQuantity,
-          unit: input.unit,
-          variant_id: input.variantId,
-          location_id: targetLocationId,
-          reason: input.reason.trim(),
-        },
-      });
-    } catch {
-      // Audit log non-blocking
+    if (rpcErr || !movementId) {
+      return {
+        success: false,
+        error: toUserMessage(rpcErr, "Atomic stock movement transaction failed."),
+      };
     }
 
     revalidatePath("/admin/inventory");
@@ -758,7 +732,7 @@ export async function recordStockMovement(input: StockMovementInput) {
     revalidatePath("/admin/inventory/adjust");
     revalidatePath("/admin/inventory/products");
 
-    return { success: true, movementId: movement?.id };
+    return { success: true, movementId };
   } catch (err: unknown) {
     return { success: false, error: toUserMessage(err, "Stock movement transaction failed") };
   }
@@ -770,8 +744,8 @@ export async function recordStockMovement(input: StockMovementInput) {
 
 export async function getSuppliers(search?: string) {
   await requireStaffAccess(
-    canCreateStockMovement,
-    "Unauthorized. Inventory permission is required to view suppliers."
+    canViewSuppliers,
+    "Unauthorized. Supplier read permission is required."
   );
   const configured = isSupabaseConfigured();
   if (!configured) {
@@ -814,8 +788,8 @@ export async function createSupplier(input: {
   materialsSupplied?: string[];
 }) {
   const auth = await authorizeStaffAction(
-    canCreateStockMovement,
-    "Unauthorized. Inventory permission is required to create suppliers."
+    canManageSuppliers,
+    "Unauthorized. Inventory Manager, Manager, Owner, or Super Admin permission is required to create suppliers."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };
@@ -901,8 +875,8 @@ export async function createSupplier(input: {
 
 export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
   const auth = await authorizeStaffAction(
-    canCreateStockMovement,
-    "Unauthorized. Inventory permission is required to record purchase receipts."
+    canCreatePurchase,
+    "Unauthorized. Purchase receipt permission is required."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };
@@ -1086,4 +1060,356 @@ export async function createPurchaseReceipt(input: PurchaseReceiptInput) {
   } catch (err: any) {
     return { success: false, error: err?.message || "Purchase entry transaction failed" };
   }
+}
+
+// -----------------------------------------------------------------------------
+// LIVE WAREHOUSE, LEDGER, LOW-STOCK, PURCHASES, TRANSFERS & SUPPLIER RETURNS
+// -----------------------------------------------------------------------------
+
+export async function getStockLocations() {
+  await requireStaffAccess(undefined, "Authentication required to view stock locations.");
+  if (!isSupabaseConfigured()) {
+    return { locations: BASELINE_LOCATIONS, isConfigured: false };
+  }
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from("stock_locations")
+      .select("id, code, name, location_type, description, is_active")
+      .eq("is_active", true)
+      .order("code", { ascending: true });
+    if (error) throw error;
+    return { locations: data || [], isConfigured: true };
+  } catch (err) {
+    return {
+      locations: [],
+      isConfigured: true,
+      error: toUserMessage(err, "Failed to load warehouses."),
+    };
+  }
+}
+
+export async function getStockMovements(filters?: {
+  movementType?: string;
+  search?: string;
+  limit?: number;
+}) {
+  await requireStaffAccess(undefined, "Authentication required to view stock movements.");
+  if (!isSupabaseConfigured()) {
+    return { movements: [], isConfigured: false };
+  }
+  try {
+    const supabase = await createServerSupabaseClient();
+    let query = supabase
+      .from("stock_movements")
+      .select(`
+        id,
+        variant_id,
+        location_id,
+        movement_type,
+        quantity,
+        unit,
+        reference_doc_type,
+        reference_doc_id,
+        reason,
+        created_at,
+        product_variants (sku, variant_name, products (name)),
+        stock_locations (code, name)
+      `)
+      .order("created_at", { ascending: false })
+      .limit(Math.min(500, Math.max(1, filters?.limit ?? 200)));
+
+    if (filters?.movementType && filters.movementType !== "all") {
+      query = query.eq("movement_type", filters.movementType as StockMovementInput["movementType"]);
+    }
+
+    const { data, error } = await query;
+    if (error) throw error;
+
+    const q = (filters?.search || "").trim().toLowerCase();
+    const movements: BaselineMovement[] = (data || [])
+      .map((row: any) => ({
+        id: row.id,
+        variant_id: row.variant_id,
+        variant_name: row.product_variants?.variant_name || "Standard Variant",
+        sku: row.product_variants?.sku || "—",
+        product_name: row.product_variants?.products?.name || row.product_variants?.variant_name || "Steel Item",
+        location_id: row.location_id,
+        location_name: row.stock_locations?.name || "Warehouse",
+        movement_type: row.movement_type,
+        quantity: Number(row.quantity || 0),
+        unit: row.unit,
+        reference_doc_type: row.reference_doc_type,
+        reason: row.reason,
+        recorded_by: "Staff",
+        created_at: row.created_at,
+      }))
+      .filter(
+        (m) =>
+          !q ||
+          m.sku.toLowerCase().includes(q) ||
+          m.product_name.toLowerCase().includes(q) ||
+          m.location_name.toLowerCase().includes(q) ||
+          m.reason.toLowerCase().includes(q)
+      );
+
+    return { movements, isConfigured: true };
+  } catch (err) {
+    return {
+      movements: [],
+      isConfigured: true,
+      error: toUserMessage(err, "Failed to load stock movement ledger."),
+    };
+  }
+}
+
+export async function getLowStockVariants() {
+  await requireStaffAccess(undefined, "Authentication required to view low stock alerts.");
+  if (!isSupabaseConfigured()) {
+    return { items: [], isConfigured: false };
+  }
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from("v_inventory_stock_balances")
+      .select("*")
+      .order("current_stock", { ascending: true });
+    if (error) throw error;
+
+    const items = (data || []).filter(
+      (row: any) =>
+        Number(row.current_stock || 0) <= 0 ||
+        (Number(row.min_reorder_level || 0) > 0 &&
+          Number(row.current_stock || 0) <= Number(row.min_reorder_level || 0))
+    );
+    return { items, isConfigured: true };
+  } catch (err) {
+    return {
+      items: [],
+      isConfigured: true,
+      error: toUserMessage(err, "Failed to load low stock balances."),
+    };
+  }
+}
+
+export async function getPurchases(search?: string) {
+  await requireStaffAccess(
+    canViewSuppliers,
+    "Unauthorized. Inventory or supplier read permission is required to view purchases."
+  );
+  if (!isSupabaseConfigured()) {
+    return { purchases: [], isConfigured: false };
+  }
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from("purchases")
+      .select(`
+        id,
+        purchase_number,
+        invoice_date,
+        status,
+        total_amount,
+        tax_amount,
+        notes,
+        created_at,
+        suppliers (id, name, gstin, phone),
+        purchase_items (id, ordered_qty, received_qty, unit, unit_price, total_price)
+      `)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    const q = (search || "").trim().toLowerCase();
+    const purchases = (data || []).filter((p: any) => {
+      if (!q) return true;
+      return (
+        String(p.purchase_number || "").toLowerCase().includes(q) ||
+        String(p.suppliers?.name || "").toLowerCase().includes(q)
+      );
+    });
+    return { purchases, isConfigured: true };
+  } catch (err) {
+    return {
+      purchases: [],
+      isConfigured: true,
+      error: toUserMessage(err, "Failed to load purchase receipts."),
+    };
+  }
+}
+
+export async function transferStock(input: {
+  variantId: string;
+  sourceLocationId: string;
+  destLocationId: string;
+  sourceBinId?: string | null;
+  destBinId?: string | null;
+  idempotencyKey?: string | null;
+  quantity: number;
+  unit: StockMovementInput["unit"];
+  reason: string;
+}) {
+  const auth = await authorizeStaffAction(
+    canCreateStockMovement,
+    "Unauthorized. Inventory permission is required to transfer stock."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured || !auth.session?.userId) {
+    return { success: false, error: "Authenticated database session is required for stock transfers." };
+  }
+  if (!isValidUuid(input.variantId) || !isValidUuid(input.sourceLocationId) || !isValidUuid(input.destLocationId)) {
+    return { success: false, error: "Valid variant, source, and destination warehouses are required." };
+  }
+  if (
+    input.sourceLocationId === input.destLocationId &&
+    (input.sourceBinId || null) === (input.destBinId || null)
+  ) {
+    return { success: false, error: "Source and destination warehouses/bins must be different." };
+  }
+  const qty = parseFinitePositiveNumber(input.quantity);
+  if (qty === null) return { success: false, error: "Transfer quantity must be strictly positive." };
+  if (!input.reason?.trim()) return { success: false, error: "Transfer reason is required." };
+
+  const stockCheck = validateStockAdjustmentAuthorization({
+    role: auth.session.role,
+    quantity: qty,
+  });
+  if (!stockCheck.allowed) return { success: false, error: stockCheck.error };
+
+  try {
+    const supabase = await createServerSupabaseClient();
+
+    // Atomic deadlock-free PostgreSQL RPC: deterministic advisory locks, idempotency,
+    // reservation-aware source balance check, paired ledger rows & audit log in ONE transaction.
+    const { data, error } = await supabase.rpc("rpc_transfer_stock", {
+      p_variant_id: input.variantId,
+      p_source_location_id: input.sourceLocationId,
+      p_dest_location_id: input.destLocationId,
+      p_quantity: qty,
+      p_unit: input.unit,
+      p_reason: input.reason.trim(),
+      p_source_bin_id: input.sourceBinId && isValidUuid(input.sourceBinId) ? input.sourceBinId : null,
+      p_dest_bin_id: input.destBinId && isValidUuid(input.destBinId) ? input.destBinId : null,
+      p_idempotency_key: input.idempotencyKey?.trim() || null,
+    });
+
+    if (error || !data || data.length === 0) {
+      return { success: false, error: toUserMessage(error, "Atomic warehouse transfer failed.") };
+    }
+
+    const row = data[0];
+    revalidatePath("/admin/inventory");
+    revalidatePath("/admin/inventory/adjust");
+    revalidatePath("/admin/inventory/movements");
+    return {
+      success: true,
+      transferId: row.source_movement_id,
+      sourceMovementId: row.source_movement_id,
+      destMovementId: row.dest_movement_id,
+    };
+  } catch (err) {
+    return { success: false, error: toUserMessage(err, "Warehouse transfer failed.") };
+  }
+}
+
+export async function updateSupplier(input: {
+  id: string;
+  name: string;
+  contactPerson?: string;
+  phone: string;
+  email?: string;
+  gstin?: string;
+  address?: string;
+}) {
+  const auth = await authorizeStaffAction(
+    canManageSuppliers,
+    "Unauthorized. Supplier management permission is required."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured) return { success: false, error: "Supabase is not configured." };
+  if (!isValidUuid(input.id)) return { success: false, error: "Invalid supplier ID." };
+  if (!input.name?.trim()) return { success: false, error: "Supplier name is required." };
+  if (!isValidPhone(input.phone)) return { success: false, error: "Valid 10-digit phone required." };
+  if (input.gstin?.trim() && !isValidGstin(input.gstin)) {
+    return { success: false, error: "Invalid GSTIN format." };
+  }
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase
+      .from("suppliers")
+      .update({
+        name: input.name.trim(),
+        contact_person: input.contactPerson?.trim() || null,
+        phone: input.phone.trim(),
+        email: input.email?.trim() || null,
+        gstin: input.gstin?.trim().toUpperCase() || null,
+        address: input.address?.trim() || null,
+      })
+      .eq("id", input.id);
+    if (error) throw error;
+
+    await recordAuditLog(supabase as any, {
+      actorId: auth.session?.userId || null,
+      action: "SUPPLIER_UPDATED",
+      resource: "suppliers",
+      entityId: input.id,
+      metadata: { name: input.name.trim() },
+    });
+
+    revalidatePath("/admin/suppliers");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: toUserMessage(err, "Failed to update supplier.") };
+  }
+}
+
+export async function toggleSupplierActive(id: string, isActive: boolean) {
+  const auth = await authorizeStaffAction(
+    canManageSuppliers,
+    "Unauthorized. Supplier management permission is required."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured) return { success: false, error: "Supabase is not configured." };
+  if (!isValidUuid(id)) return { success: false, error: "Invalid supplier ID." };
+
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { error } = await supabase
+      .from("suppliers")
+      .update({ is_active: isActive })
+      .eq("id", id);
+    if (error) throw error;
+
+    await recordAuditLog(supabase as any, {
+      actorId: auth.session?.userId || null,
+      action: isActive ? "SUPPLIER_REACTIVATED" : "SUPPLIER_DEACTIVATED",
+      resource: "suppliers",
+      entityId: id,
+    });
+
+    revalidatePath("/admin/suppliers");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: toUserMessage(err, "Failed to update supplier status.") };
+  }
+}
+
+export async function recordPurchaseReturn(input: {
+  variantId: string;
+  locationId: string;
+  quantity: number;
+  unit: StockMovementInput["unit"];
+  reason: string;
+  purchaseId?: string;
+}) {
+  return recordStockMovement({
+    variantId: input.variantId,
+    locationId: input.locationId,
+    movementType: "supplier_return",
+    quantity: Math.abs(input.quantity),
+    unit: input.unit,
+    referenceDocType: "purchase_return",
+    referenceDocId: input.purchaseId,
+    reason: input.reason,
+  });
 }

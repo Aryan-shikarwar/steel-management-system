@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
-import { isOwnerOrAdmin } from "@/lib/auth/permissions";
+import { canManageStorage, canViewStorage } from "@/lib/auth/permissions";
 import { validateStorageFilePath } from "@/lib/validations/schemas";
 
 export interface StorageOverviewData {
@@ -120,8 +120,8 @@ function getHealthLevel(percent: number | null): {
 
 export async function getStorageOverview(): Promise<StorageOverviewData> {
   await requireStaffAccess(
-    isOwnerOrAdmin,
-    "Unauthorized. Storage overview requires Owner or Administrator permissions."
+    canViewStorage,
+    "Unauthorized. Storage overview requires Auditor, Accountant, Manager, Owner, or Super Admin permissions."
   );
   const configured = isSupabaseConfigured();
 
@@ -274,8 +274,8 @@ export async function getFullySettledInvoices(options?: {
   endDate?: string;
 }): Promise<SettledInvoiceRecord[]> {
   await requireStaffAccess(
-    isOwnerOrAdmin,
-    "Unauthorized. Settled invoice archives require Owner or Administrator permissions."
+    canViewStorage,
+    "Unauthorized. Settled invoice archives require storage read permissions."
   );
   const configured = isSupabaseConfigured();
 
@@ -371,8 +371,8 @@ export async function getFullySettledInvoices(options?: {
 
 export async function getRemainingInvoices(): Promise<RemainingInvoiceRecord[]> {
   await requireStaffAccess(
-    isOwnerOrAdmin,
-    "Unauthorized. Remaining invoice archives require Owner or Administrator permissions."
+    canViewStorage,
+    "Unauthorized. Remaining invoice archives require storage read permissions."
   );
   const configured = isSupabaseConfigured();
 
@@ -467,8 +467,8 @@ export async function getRemainingInvoices(): Promise<RemainingInvoiceRecord[]> 
 
 export async function scanStorageFiles(): Promise<StorageScanResult> {
   await requireStaffAccess(
-    isOwnerOrAdmin,
-    "Unauthorized. Storage scanning requires Owner or Administrator permissions."
+    canViewStorage,
+    "Unauthorized. Storage scanning requires storage read permissions."
   );
   const configured = isSupabaseConfigured();
 
@@ -628,8 +628,8 @@ export async function cleanUnreferencedFiles(filePaths: string[]): Promise<{
   error?: string;
 }> {
   const auth = await authorizeStaffAction(
-    isOwnerOrAdmin,
-    "Unauthorized. Safe storage cleanup requires Owner or Administrator permissions."
+    canManageStorage,
+    "Unauthorized. Safe storage cleanup requires Owner or Super Admin permissions."
   );
   if (!auth.ok) {
     return {
@@ -769,6 +769,104 @@ export async function cleanUnreferencedFiles(filePaths: string[]): Promise<{
       recoveredBytes: 0,
       error: err?.message || "An unexpected error occurred during storage cleanup.",
     };
+  }
+}
+
+export async function getWarehousesAndBins() {
+  await requireStaffAccess(canViewStorage, "Unauthorized. Storage read permission required.");
+  if (!isSupabaseConfigured()) {
+    return { warehouses: [], bins: [], isConfigured: false };
+  }
+  try {
+    const adminClient = createAdminClient();
+    const [{ data: warehouses, error: wErr }, { data: bins }] = await Promise.all([
+      adminClient.from("stock_locations").select("*").order("code", { ascending: true }),
+      (adminClient as any).from("stock_storage_bins").select("*").order("bin_code", { ascending: true }),
+    ]);
+    if (wErr) throw wErr;
+    return { warehouses: warehouses || [], bins: bins || [], isConfigured: true };
+  } catch (err) {
+    return {
+      warehouses: [],
+      bins: [],
+      isConfigured: true,
+      error: err instanceof Error ? err.message : "Failed to load warehouses.",
+    };
+  }
+}
+
+export async function createWarehouse(input: {
+  code: string;
+  name: string;
+  locationType: string;
+  description?: string;
+}) {
+  const auth = await authorizeStaffAction(
+    canManageStorage,
+    "Unauthorized. Owner or Super Admin permission is required to create warehouses."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured) return { success: false, error: "Supabase is not configured." };
+  if (!input.code?.trim() || !input.name?.trim()) {
+    return { success: false, error: "Warehouse code and name are required." };
+  }
+  try {
+    const adminClient = createAdminClient();
+    const { data, error } = await adminClient
+      .from("stock_locations")
+      .insert({
+        code: input.code.trim().toUpperCase(),
+        name: input.name.trim(),
+        location_type: input.locationType || "indoor_warehouse",
+        description: input.description?.trim() || null,
+        is_active: true,
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    revalidatePath("/admin/storage");
+    revalidatePath("/admin/inventory");
+    return { success: true, warehouseId: data.id };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to create warehouse." };
+  }
+}
+
+export async function createStorageBin(input: {
+  locationId: string;
+  binCode: string;
+  zoneName: string;
+  binType: string;
+  capacityTonnes?: number | null;
+}) {
+  const auth = await authorizeStaffAction(
+    canManageStorage,
+    "Unauthorized. Owner or Super Admin permission is required to create storage bins."
+  );
+  if (!auth.ok) return { success: false, error: auth.error };
+  if (!auth.isConfigured) return { success: false, error: "Supabase is not configured." };
+  if (!input.locationId || !input.binCode?.trim() || !input.zoneName?.trim()) {
+    return { success: false, error: "Warehouse, bin code, and zone name are required." };
+  }
+  try {
+    const adminClient = createAdminClient();
+    const { data, error } = await (adminClient as any)
+      .from("stock_storage_bins")
+      .insert({
+        location_id: input.locationId,
+        bin_code: input.binCode.trim().toUpperCase(),
+        zone_name: input.zoneName.trim(),
+        bin_type: input.binType || "rack",
+        capacity_tonnes: input.capacityTonnes ?? null,
+        is_active: true,
+      })
+      .select("id")
+      .single();
+    if (error) throw error;
+    revalidatePath("/admin/storage");
+    return { success: true, binId: data.id };
+  } catch (err) {
+    return { success: false, error: err instanceof Error ? err.message : "Failed to create storage bin." };
   }
 }
 

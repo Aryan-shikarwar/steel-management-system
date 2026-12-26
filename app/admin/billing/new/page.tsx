@@ -39,7 +39,7 @@ import {
   getVariantWarehouseStockAction,
 } from "@/lib/actions/billing";
 import { dispatchWhatsAppInvoice } from "@/lib/actions/whatsapp";
-import { LineItemAllocationResult, WarehouseStockDetail } from "@/lib/inventory/allocation";
+import type { LineItemAllocationResult, WarehouseStockDetail } from "@/lib/inventory/allocation";
 
 interface VariantOption {
   id: string;

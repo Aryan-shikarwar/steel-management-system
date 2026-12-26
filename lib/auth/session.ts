@@ -1,15 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { UserRoleType } from "@/types/database.types";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import {
+  resolveStaffSessionFromRows,
+  type ResolvedStaffSession,
+} from "./roles.ts";
 
-export interface CurrentStaffSession {
-  userId: string;
-  email: string;
-  fullName: string;
-  department: string | null;
-  role: UserRoleType;
-  isConfigured: boolean;
-}
+export type CurrentStaffSession = ResolvedStaffSession;
+export { resolveStaffSessionFromRows };
 
 export async function getCurrentStaffSession(): Promise<CurrentStaffSession | null> {
   if (!isSupabaseConfigured()) {
@@ -27,32 +24,22 @@ export async function getCurrentStaffSession(): Promise<CurrentStaffSession | nu
       return null;
     }
 
-    // Retrieve staff profile and role
-    const { data: profile } = await supabase
-      .from("profiles")
-      .select("full_name, department, is_active")
-      .eq("id", user.id)
-      .maybeSingle();
+    // Retrieve staff profile and ALL assigned roles (multi-role safe — never .maybeSingle())
+    const [{ data: profile }, { data: roleRows, error: roleError }] = await Promise.all([
+      supabase
+        .from("profiles")
+        .select("full_name, department, is_active")
+        .eq("id", user.id)
+        .maybeSingle(),
+      supabase.from("user_roles").select("role").eq("user_id", user.id),
+    ]);
 
-    const { data: userRole } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", user.id)
-      .maybeSingle();
-
-    // Inactive staff members or users without verified roles are strictly denied access
-    if (!profile || !profile.is_active || !userRole?.role) {
+    if (roleError) {
+      console.error("Error retrieving user roles:", roleError);
       return null;
     }
 
-    return {
-      userId: user.id,
-      email: user.email || "",
-      fullName: profile.full_name || user.email?.split("@")[0] || "Staff Member",
-      department: profile.department || null,
-      role: userRole.role as UserRoleType,
-      isConfigured: true,
-    };
+    return resolveStaffSessionFromRows(user, profile, roleRows);
   } catch (err) {
     console.error("Error retrieving staff session:", err);
     return null;

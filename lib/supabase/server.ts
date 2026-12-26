@@ -2,6 +2,7 @@ import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { createClient as createSupabaseClient, SupabaseClient } from "@supabase/supabase-js";
 import { Database } from "@/types/database.types";
+import { COOKIE_SECURITY_OPTIONS } from "@/lib/security/http";
 import { getSupabaseEnv, getServiceRoleKey, isSupabaseConfigured } from "./env";
 
 /**
@@ -26,14 +27,30 @@ export async function createClient(): Promise<SupabaseClient<Database>> {
       },
       set(name: string, value: string, options: CookieOptions) {
         try {
-          cookieStore.set({ name, value, ...options });
+          cookieStore.set({
+            name,
+            value,
+            ...options,
+            httpOnly: options.httpOnly ?? COOKIE_SECURITY_OPTIONS.httpOnly,
+            sameSite: options.sameSite ?? COOKIE_SECURITY_OPTIONS.sameSite,
+            secure: options.secure ?? COOKIE_SECURITY_OPTIONS.secure,
+            path: options.path ?? COOKIE_SECURITY_OPTIONS.path,
+          });
         } catch {
           // Handled via middleware
         }
       },
       remove(name: string, options: CookieOptions) {
         try {
-          cookieStore.set({ name, value: "", ...options });
+          cookieStore.set({
+            name,
+            value: "",
+            ...options,
+            httpOnly: options.httpOnly ?? COOKIE_SECURITY_OPTIONS.httpOnly,
+            sameSite: options.sameSite ?? COOKIE_SECURITY_OPTIONS.sameSite,
+            secure: options.secure ?? COOKIE_SECURITY_OPTIONS.secure,
+            path: options.path ?? COOKIE_SECURITY_OPTIONS.path,
+          });
         } catch {
           // Handled via middleware
         }

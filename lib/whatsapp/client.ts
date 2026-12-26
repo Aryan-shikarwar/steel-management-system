@@ -4,6 +4,8 @@
  * Strictly server-side execution.
  */
 
+import { validateExternalHttpsUrl } from "@/lib/security/http";
+
 export interface WhatsAppConfig {
   accessToken: string;
   phoneNumberId: string;
@@ -124,14 +126,23 @@ export async function sendWhatsAppTemplate(
   ];
 
   if (options.documentUrl) {
+    const urlCheck = validateExternalHttpsUrl(options.documentUrl);
+    if (!urlCheck.valid) {
+      return {
+        success: false,
+        configured: config.isConfigured,
+        status: "failed",
+        error: `Rejected unsafe document URL: ${urlCheck.error}`,
+      };
+    }
     components.unshift({
       type: "header",
       parameters: [
         {
           type: "document",
           document: {
-            link: options.documentUrl,
-            filename: `Invoice_${options.parameters[1] || "Bill"}.pdf`,
+            link: urlCheck.url,
+            filename: `Invoice_${String(options.parameters[1] || "Bill").replace(/[^a-zA-Z0-9._-]/g, "_")}.pdf`,
           },
         },
       ],

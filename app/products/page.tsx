@@ -4,7 +4,7 @@ import { ProductCatalogView } from "@/components/products/product-catalog-view";
 import { getPublicCatalogProducts } from "@/lib/actions/public-catalog";
 
 export const metadata: Metadata = {
-  title: "Products Catalog | SteelCore Industrial Systems",
+  title: "Product Catalogue",
   description:
     "Explore the complete catalog of CR/HR Pipes, MS Angles, Steel Channels, Square Rods, Flats, Hexagon Rods, Round Bars, Window Sections, and Sheets.",
 };

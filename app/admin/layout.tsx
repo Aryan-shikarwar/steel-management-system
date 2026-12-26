@@ -12,17 +12,87 @@ import {
   Receipt,
   Truck,
   Settings,
-  CreditCard,
-  HardDrive,
-  ExternalLink,
+  ArrowLeft,
   Menu,
   X,
   LogOut,
-  UserCheck,
+  CreditCard,
+  HardDrive,
+  Search,
+  PanelLeftClose,
+  PanelLeftOpen,
+  UserCircle2,
+  QrCode,
+  Tag,
+  CheckSquare,
+  FileSpreadsheet,
+  BarChart3,
+  Compass,
+  ShoppingBag,
+  ArrowLeftRight,
+  AlertTriangle,
+  FileBarChart,
+  Plus,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import { logoutSessionAction } from "@/lib/actions/auth";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { CommandPalette } from "@/components/admin/command-palette";
+import { NotificationCenter } from "@/components/admin/notification-center";
+import { ThemeToggle, useAdminTheme } from "@/components/admin/theme-toggle";
+import { Breadcrumbs } from "@/components/ui/breadcrumb";
+import { Menu as ActionMenu } from "@/components/ui/menu";
+
+interface NavGroup {
+  label: string;
+  items: Array<{
+    title: string;
+    href: string;
+    icon: React.ComponentType<{ className?: string }>;
+  }>;
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    label: "Inventory & Yards",
+    items: [
+      { title: "Overview", href: "/admin", icon: LayoutDashboard },
+      { title: "Products & SKUs", href: "/admin/inventory/products", icon: Boxes },
+      { title: "Inventory Balances", href: "/admin/inventory", icon: Package },
+      { title: "Purchases (GRN)", href: "/admin/inventory/purchases", icon: ShoppingBag },
+      { title: "Stock Movements", href: "/admin/inventory/movements", icon: ArrowLeftRight },
+      { title: "Low Stock Alerts", href: "/admin/inventory/low-stock", icon: AlertTriangle },
+      { title: "Inventory Reports", href: "/admin/inventory/reports", icon: FileBarChart },
+      { title: "Operations Suite", href: "/admin/operations", icon: Compass },
+      { title: "Traceability & MTC", href: "/admin/traceability", icon: QrCode },
+      { title: "Fleet & Dispatch", href: "/admin/logistics", icon: Truck },
+      { title: "Suppliers & Mills", href: "/admin/suppliers", icon: Truck },
+    ],
+  },
+  {
+    label: "Commercial & Billing",
+    items: [
+      { title: "Quotations", href: "/admin/quotations", icon: FileText },
+      { title: "BOQ Verification", href: "/admin/boq", icon: FileSpreadsheet },
+      { title: "Dynamic Pricing", href: "/admin/pricing", icon: Tag },
+      { title: "Approvals Queue", href: "/admin/approvals", icon: CheckSquare },
+      { title: "Customers", href: "/admin/customers", icon: Users },
+      { title: "Invoices & Billing", href: "/admin/billing", icon: Receipt },
+      { title: "Payments & AR", href: "/admin/billing/payments", icon: CreditCard },
+    ],
+  },
+  {
+    label: "Reports & System",
+    items: [
+      { title: "Valuation & Reorder", href: "/admin/analytics", icon: BarChart3 },
+      { title: "Storage & Backups", href: "/admin/storage", icon: HardDrive },
+      { title: "Organization Settings", href: "/admin/settings", icon: Settings },
+    ],
+  },
+];
+
+const ALL_NAV_ITEMS = NAV_GROUPS.flatMap((g) => g.items);
 
 export default function AdminLayout({
   children,
@@ -31,18 +101,47 @@ export default function AdminLayout({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const { dark, toggle: toggleTheme } = useAdminTheme();
+
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [paletteOpen, setPaletteOpen] = useState(false);
   const [userEmail, setUserEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem("steelcore-sidebar-collapsed") === "true");
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPaletteOpen((v) => !v);
+      } else if (e.key === "Escape" && sidebarOpen) {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [sidebarOpen]);
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     try {
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data }) => {
-        if (data?.user?.email) {
-          setUserEmail(data.user.email);
+      const getSession = async () => {
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+        if (user) {
+          setUserEmail(user.email || "Authorized Staff");
         }
-      });
+      };
+      getSession();
 
       const {
         data: { subscription },
@@ -58,182 +157,277 @@ export default function AdminLayout({
     }
   }, []);
 
+  const toggleCollapse = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("steelcore-sidebar-collapsed", String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
+
   const handleSignOut = async () => {
     if (isSupabaseConfigured()) {
       try {
-        const supabase = createClient();
-        await supabase.auth.signOut();
+        await logoutSessionAction();
       } catch (err) {
         console.error("Signout error:", err);
+        try {
+          const supabase = createClient();
+          await supabase.auth.signOut({ scope: "global" });
+        } catch {
+          // ignore
+        }
       }
     }
     setUserEmail(null);
     router.push("/admin/login");
   };
 
-  // If on login page, render clean without admin sidebar
   if (pathname === "/admin/login") {
     return <>{children}</>;
   }
 
-  const erpNavItems = [
-    { title: "Dashboard Overview", href: "/admin", icon: LayoutDashboard },
-    { title: "Products & Items", href: "/admin/inventory/products", icon: Boxes },
-    { title: "Inventory & Stock", href: "/admin/inventory", icon: Package },
-    { title: "Quotations & Enquiries", href: "/admin/quotations", icon: FileText },
-    { title: "Customers & Accounts", href: "/admin/customers", icon: Users },
-    { title: "Invoices & Billing", href: "/admin/billing", icon: Receipt },
-    { title: "Pending Payments", href: "/admin/billing/payments", icon: CreditCard },
-    { title: "Suppliers & Mills", href: "/admin/suppliers", icon: Truck },
-    { title: "Storage Management", href: "/admin/storage", icon: HardDrive },
-    { title: "GST & System Settings", href: "/admin/settings", icon: Settings },
+  const activeNav = ALL_NAV_ITEMS
+    .filter((n) =>
+      n.href === "/admin"
+        ? pathname === "/admin"
+        : pathname === n.href || pathname.startsWith(`${n.href}/`)
+    )
+    .sort((a, b) => b.href.length - a.href.length)[0];
+
+  const activeGroup = NAV_GROUPS.find((g) =>
+    g.items.some((i) => i.href === activeNav?.href)
+  );
+
+  const quickCreateItems = [
+    { id: "new-sku", label: "New Product / SKU", onSelect: () => router.push("/admin/inventory/products/new") },
+    { id: "new-po", label: "New Purchase Order", onSelect: () => router.push("/admin/inventory/purchases/new") },
+    { id: "stock-adj", label: "Record Stock Movement", onSelect: () => router.push("/admin/inventory/adjust") },
+    { id: "new-inv", label: "New Tax Invoice", onSelect: () => router.push("/admin/billing/new") },
+  ];
+
+  const userMenuItems = [
+    { id: "settings", label: "Organization Settings", onSelect: () => router.push("/admin/settings") },
+    { id: "storage", label: "Storage & Backups", onSelect: () => router.push("/admin/storage") },
+    { id: "site", label: "Public Website", onSelect: () => router.push("/") },
+    { id: "signout", label: "Sign Out", danger: true, onSelect: handleSignOut },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-100 flex flex-col md:flex-row font-sans">
-      {/* Mobile Top Header for Admin */}
-      <div className="md:hidden print:hidden bg-steel-navy text-white p-4 flex items-center justify-between border-b border-steel-graphite">
-        <div className="flex items-center space-x-2">
-          <div className="w-8 h-8 rounded bg-steel-yellow text-steel-navy font-bold flex items-center justify-center text-sm">
-            SC
-          </div>
-          <span className="font-bold text-sm tracking-wide">
-            SteelCore ERP
-          </span>
-        </div>
-        <button
-          onClick={() => setSidebarOpen(!sidebarOpen)}
-          className="p-1.5 rounded text-slate-300 hover:text-white hover:bg-steel-graphite"
-          aria-label="Toggle ERP menu"
-        >
-          {sidebarOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
-      </div>
+    <div className="min-h-screen bg-mineral dark:bg-basalt-950 flex flex-col md:flex-row font-sans text-ink dark:text-mineral">
+      {/* Mobile Backdrop */}
+      {sidebarOpen && (
+        <div
+          className="fixed inset-0 z-40 bg-ink/70 md:hidden print:hidden"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
 
-      {/* Admin Sidebar Navigation */}
+      {/* Collapsible Solid Brushed Gunmetal Sidebar (not glass for crisp operator readability) */}
       <aside
+        aria-label="ERP navigation sidebar"
         className={cn(
-          "fixed inset-y-0 left-0 z-50 w-64 bg-steel-navy text-slate-300 flex flex-col justify-between border-r border-steel-graphite transition-transform duration-200 md:static md:translate-x-0 print:hidden",
-          sidebarOpen ? "translate-x-0" : "-translate-x-full"
+          "fixed inset-y-0 left-0 z-50 surface-gunmetal text-[#CBD3D7] flex flex-col justify-between border-r border-white/10 transition-all duration-[180ms] md:static md:translate-x-0 print:hidden",
+          sidebarOpen ? "translate-x-0" : "-translate-x-full",
+          collapsed ? "w-64 md:w-[68px]" : "w-64"
         )}
       >
-        <div>
-          {/* Brand & ERP Badge */}
-          <div className="p-6 border-b border-steel-graphite/80 flex items-center justify-between">
-            <div>
-              <Link href="/admin" className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded bg-steel-yellow text-steel-navy font-extrabold flex items-center justify-center text-sm shadow">
-                  SC
-                </div>
-                <div>
-                  <h2 className="text-sm font-extrabold text-white uppercase tracking-tight">
+        <div className="flex flex-col min-h-0 flex-1">
+          <div className="h-16 px-4 border-b border-white/10 flex items-center justify-between gap-2">
+            <Link href="/admin" className="flex items-center gap-2.5 min-w-0">
+              <div className="w-8 h-8 rounded-full bg-steel text-white font-heading font-semibold flex items-center justify-center text-sm border border-white/20 flex-shrink-0">
+                SC
+              </div>
+              {!collapsed && (
+                <div className="truncate">
+                  <p className="font-heading text-xl font-medium text-[#F8F9FC] leading-none">
                     SteelCore
-                  </h2>
-                  <span className="text-[10px] font-bold text-steel-yellow uppercase tracking-widest block">
-                    Enterprise ERP
-                  </span>
+                  </p>
+                  <p className="text-[10px] text-[#94A3B8] mt-0.5">
+                    Operations ledger
+                  </p>
                 </div>
-              </Link>
-            </div>
+              )}
+            </Link>
             <button
+              type="button"
               onClick={() => setSidebarOpen(false)}
-              className="md:hidden text-slate-400 hover:text-white"
+              aria-label="Close ERP menu"
+              className="md:hidden p-1.5 text-[#CBD3D7] hover:text-white rounded-sm"
             >
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Navigation Items */}
-          <div className="px-3 py-6 space-y-1">
-            <span className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-widest block mb-2">
-              ERP Modules (Supabase RLS Protected)
-            </span>
-            {erpNavItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = pathname === item.href;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  onClick={() => setSidebarOpen(false)}
-                  className={cn(
-                    "flex items-center gap-3 px-3.5 py-2.5 rounded-sm text-xs font-semibold tracking-wide transition-all",
-                    isActive
-                      ? "bg-steel-yellow text-steel-navy font-bold shadow-sm"
-                      : "text-slate-300 hover:text-white hover:bg-steel-graphite/60"
-                  )}
-                >
-                  <Icon className="w-4 h-4 flex-shrink-0" />
-                  <span>{item.title}</span>
-                </Link>
-              );
-            })}
-          </div>
+          <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
+            {NAV_GROUPS.map((group) => (
+              <div key={group.label} className="space-y-0.5">
+                {!collapsed && (
+                  <p className="px-2.5 pb-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-[#849099]">
+                    {group.label}
+                  </p>
+                )}
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeNav?.href === item.href;
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setSidebarOpen(false)}
+                      title={collapsed ? item.title : undefined}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cn(
+                        "flex items-center gap-2.5 px-2.5 py-1.5 rounded-sm text-xs font-medium transition-colors duration-[140ms]",
+                        collapsed && "md:justify-center",
+                        isActive
+                          ? "bg-steel text-white border-l-2 border-copper shadow-elevation-1"
+                          : "text-[#CBD3D7]/85 hover:bg-white/[0.08] hover:text-[#F2F4F5] border-l-2 border-transparent"
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          "w-3.5 h-3.5 flex-shrink-0 stroke-[1.75]",
+                          isActive ? "text-copper-light" : "text-[#849099]"
+                        )}
+                      />
+                      {!collapsed && <span className="truncate">{item.title}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
         </div>
 
-        {/* Sidebar Footer */}
-        <div className="p-4 border-t border-steel-graphite/80 space-y-3 bg-steel-navy-dark">
-          {userEmail && (
-            <div className="px-2 py-1.5 bg-steel-graphite/60 rounded text-[11px] text-slate-300 flex items-center gap-2 truncate">
-              <UserCheck className="w-3.5 h-3.5 text-steel-yellow flex-shrink-0" />
-              <span className="truncate">{userEmail}</span>
-            </div>
-          )}
+        <div className="p-2.5 border-t border-white/10 space-y-1">
+          <button
+            type="button"
+            onClick={toggleCollapse}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={cn(
+              "hidden md:flex w-full items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs text-[#CBD3D7]/75 hover:text-white hover:bg-white/[0.08] transition-colors",
+              collapsed && "justify-center"
+            )}
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" />
+            ) : (
+              <>
+                <PanelLeftClose className="w-3.5 h-3.5" />
+                <span>Collapse Sidebar</span>
+              </>
+            )}
+          </button>
 
           <Link
             href="/"
-            className="flex items-center justify-between text-xs font-semibold text-steel-yellow hover:text-white transition-colors p-2 rounded bg-steel-graphite/40"
+            className={cn(
+              "flex items-center gap-2 px-2.5 py-1.5 rounded-sm text-xs text-[#CBD3D7]/80 hover:text-white hover:bg-white/[0.08] transition-colors",
+              collapsed && "md:justify-center"
+            )}
           >
-            <span>Return to Public Site</span>
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ArrowLeft className="w-3.5 h-3.5 flex-shrink-0" />
+            {!collapsed && <span>Public Website</span>}
           </Link>
         </div>
       </aside>
 
-      {/* Main Admin Content Container */}
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto print:overflow-visible">
-        {/* Top Admin Bar */}
-        <header className="bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between print:hidden">
-          <div className="flex items-center gap-3">
-            <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-              Module:
-            </span>
-            <span className="text-sm font-extrabold text-steel-navy">
-              {erpNavItems
-                .filter((n) => (n.href === "/admin" ? pathname === "/admin" : pathname === n.href || pathname.startsWith(`${n.href}/`)))
-                .sort((a, b) => b.href.length - a.href.length)[0]?.title || "Administration"}
-            </span>
+        <header className="sticky top-0 z-30 h-16 liquid-glass-topbar px-4 sm:px-6 flex items-center justify-between gap-4 print:hidden">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              aria-label="Open ERP menu"
+              className="md:hidden p-2 rounded-sm border border-concrete dark:border-basalt-700 text-ink dark:text-mineral"
+            >
+              <Menu className="w-4 h-4" />
+            </button>
+            <div className="min-w-0 space-y-0.5">
+              <Breadcrumbs
+                className="hidden sm:flex text-[10px]"
+                items={[
+                  { label: "ERP", href: "/admin" },
+                  { label: activeGroup?.label || "System" },
+                  { label: activeNav?.title || "Overview" },
+                ]}
+              />
+              <h1 className="font-heading text-xl font-medium text-gunmetal dark:text-paper leading-tight truncate">
+                {activeNav?.title || "Administration"}
+              </h1>
+            </div>
           </div>
 
-          <div className="flex items-center space-x-4 text-xs">
-            {userEmail ? (
-              <div className="flex items-center gap-3">
-                <span className="hidden sm:inline-block text-[11px] text-slate-500 font-medium">
-                  Signed in as <strong className="text-steel-navy">{userEmail}</strong>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPaletteOpen(true)}
+              className="hidden lg:inline-flex items-center gap-2.5 h-9 px-3 rounded-sm border border-concrete dark:border-basalt-700 bg-mineral dark:bg-basalt-950 text-xs text-ink-muted dark:text-mineral/65 hover:border-ink transition-colors"
+            >
+              <Search className="w-3.5 h-3.5" />
+              <span>Search modules &amp; SKUs...</span>
+              <kbd className="font-mono text-[10px] px-1.5 py-0.5 bg-paper dark:bg-basalt-800 border border-concrete dark:border-basalt-700 rounded-xs">
+                ⌘K
+              </kbd>
+            </button>
+
+            <ActionMenu
+              ariaLabel="Quick create actions"
+              trigger={
+                <span className="inline-flex items-center gap-1 h-9 px-3 rounded-sm bg-forest text-paper hover:bg-forest-hover text-xs font-semibold transition-colors">
+                  <Plus className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Create</span>
                 </span>
-                <button
-                  onClick={handleSignOut}
-                  className="flex items-center gap-1.5 text-slate-600 hover:text-red-600 font-semibold"
-                >
-                  <LogOut className="w-3.5 h-3.5" />
-                  <span>Sign Out</span>
-                </button>
-              </div>
+              }
+              items={quickCreateItems}
+            />
+
+            <ThemeToggle dark={dark} onToggle={toggleTheme} />
+            <NotificationCenter />
+
+            <div className="h-6 w-px bg-concrete dark:bg-basalt-700 mx-0.5 hidden sm:block" />
+
+            {userEmail ? (
+              <ActionMenu
+                ariaLabel="Staff account menu"
+                trigger={
+                  <span className="inline-flex items-center gap-1.5 h-9 px-3 rounded-sm border border-concrete dark:border-basalt-700 bg-mineral dark:bg-basalt-950 text-xs font-medium text-ink dark:text-mineral hover:border-ink transition-colors">
+                    <UserCircle2 className="w-3.5 h-3.5 text-forest dark:text-oxide-light" />
+                    <span className="hidden md:inline font-mono text-[11px] truncate max-w-[140px]">
+                      {userEmail}
+                    </span>
+                  </span>
+                }
+                items={userMenuItems}
+              />
             ) : (
               <Link
                 href="/admin/login"
-                className="flex items-center gap-1.5 text-slate-600 hover:text-steel-navy font-semibold"
+                className="inline-flex items-center gap-1.5 h-9 px-3 rounded-sm bg-forest text-paper text-xs font-semibold hover:bg-forest-hover transition-colors"
               >
-                <LogOut className="w-3.5 h-3.5" />
-                <span>Staff Login</span>
+                <LogOut className="w-3.5 h-3.5 rotate-180" />
+                <span>Sign In</span>
               </Link>
             )}
           </div>
         </header>
 
-        {/* Content Body */}
-        <main className="flex-1 p-6 sm:p-8 bg-slate-50">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto print:p-0 print:max-w-none">
+          {children}
+        </main>
       </div>
+
+      <CommandPalette
+        open={paletteOpen}
+        onClose={() => setPaletteOpen(false)}
+        onToggleTheme={toggleTheme}
+      />
     </div>
   );
 }

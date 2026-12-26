@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect } from "react";
+import React, { useEffect, useId, useRef } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +13,9 @@ interface ModalProps {
   maxWidth?: "sm" | "md" | "lg" | "xl";
 }
 
+const FOCUSABLE_SELECTOR =
+  'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({
   isOpen,
   onClose,
@@ -21,20 +24,63 @@ export function Modal({
   children,
   maxWidth = "md",
 }: ModalProps) {
+  const titleId = useId();
+  const descId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+
   useEffect(() => {
+    if (!isOpen) return;
+
+    // Remember trigger element so focus is cleanly restored on close
+    triggerRef.current = document.activeElement as HTMLElement | null;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    // Move initial focus inside dialog
+    const focusTimer = window.setTimeout(() => {
+      const container = dialogRef.current;
+      if (!container) return;
+      const first = container.querySelector<HTMLElement>(FOCUSABLE_SELECTOR);
+      if (first) first.focus();
+      else container.focus();
+    }, 0);
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onClose();
+        return;
+      }
+
+      if (e.key === "Tab" && dialogRef.current) {
+        const nodes = Array.from(
+          dialogRef.current.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)
+        ).filter((el) => el.offsetParent !== null);
+        if (nodes.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        const first = nodes[0];
+        const last = nodes[nodes.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
 
-    const previousOverflow = document.body.style.overflow;
-    if (isOpen) {
-      document.body.style.overflow = "hidden";
-      window.addEventListener("keydown", handleKeyDown);
-    }
-
+    window.addEventListener("keydown", handleKeyDown);
     return () => {
+      window.clearTimeout(focusTimer);
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", handleKeyDown);
+      if (triggerRef.current && typeof triggerRef.current.focus === "function") {
+        triggerRef.current.focus();
+      }
     };
   }, [isOpen, onClose]);
 
@@ -49,30 +95,30 @@ export function Modal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
-      {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-steel-navy/80 backdrop-blur-sm transition-opacity"
+        className="sc-backdrop-in fixed inset-0 bg-basalt/70"
         onClick={onClose}
         aria-hidden="true"
       />
-
-      {/* Modal Dialog */}
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         className={cn(
-          "relative w-full bg-white rounded-md shadow-2xl border border-slate-200 z-10 my-8 overflow-hidden transform transition-all text-left",
+          "sc-modal-in relative w-full bg-mineral-surface dark:bg-basalt-900 border border-basalt dark:border-basalt-600 z-10 my-8 overflow-hidden text-left",
           maxWidthClasses[maxWidth]
         )}
         role="dialog"
         aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={subtitle ? descId : undefined}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between p-5 bg-steel-navy text-white">
+        <div className="flex items-start justify-between px-6 py-4 bg-basalt text-mineral-surface border-b border-basalt-700">
           <div>
-            <h3 className="text-lg font-bold tracking-tight text-white">
+            <h3 id={titleId} className="text-lg font-bold uppercase tracking-[0.02em] text-mineral-surface font-heading">
               {title}
             </h3>
             {subtitle && (
-              <p className="mt-1 text-xs text-slate-300 font-normal">
+              <p id={descId} className="mt-0.5 text-xs text-mineral/75 font-normal">
                 {subtitle}
               </p>
             )}
@@ -80,19 +126,16 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-sm text-slate-300 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1.5 rounded-sm text-mineral/75 hover:text-mineral-surface hover:bg-basalt-700 transition-colors"
             aria-label="Close modal"
           >
-            <X className="w-5 h-5" />
+            <X className="w-4 h-4" />
           </button>
         </div>
-
-        {/* Content */}
-        <div className="p-6 max-h-[calc(85vh-120px)] overflow-y-auto">
+        <div className="p-6 max-h-[calc(85vh-110px)] overflow-y-auto text-basalt dark:text-mineral">
           {children}
         </div>
       </div>
     </div>
   );
 }
-

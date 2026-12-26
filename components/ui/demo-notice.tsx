@@ -1,6 +1,5 @@
 import React from "react";
-import { Info } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Alert } from "@/components/ui/alert";
 
 interface DemoNoticeProps {
   title?: string;
@@ -14,20 +13,9 @@ export function DemoNotice({
   className,
 }: DemoNoticeProps) {
   return (
-    <div
-      className={cn(
-        "rounded border border-amber-300 bg-amber-50/90 p-3.5 text-amber-900 text-xs flex items-start gap-3",
-        className
-      )}
-    >
-      <Info className="w-4 h-4 text-amber-700 flex-shrink-0 mt-0.5" />
-      <div>
-        <p className="font-bold text-amber-950 uppercase tracking-wider text-[11px]">
-          {title}
-        </p>
-        <p className="mt-0.5 leading-relaxed text-amber-900/90">{message}</p>
-      </div>
-    </div>
+    <Alert variant="warning" title={title} className={className}>
+      {message}
+    </Alert>
   );
 }
 

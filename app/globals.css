@@ -2,55 +2,363 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer base {
-  :root {
-    --background: #FFFFFF;
-    --foreground: #101C2C;
-    --navy: #101C2C;
-    --graphite: #252B33;
-    --industrial-yellow: #F5B82E;
-    --off-white: #F5F5F0;
-  }
+:root {
+  /* SteelCore Editorial Identity — Warm Alabaster, Midnight Harbour Navy & Burnished Amber */
+  --surface-page: #F7F5F0;          /* Warm Alabaster */
+  --surface-card: #FFFFFF;          /* Pure Crisp White */
+  --surface-elevated: #FFFFFF;
+  --surface-satin: #EFECE5;         /* Warm Linen */
+  --surface-inverse: #14213D;       /* Midnight Harbour Navy */
+  --surface-accent: #2B4C7E;        /* Coastal Steel Blue */
+  --surface-primary: #2B4C7E;
+  --surface-primary-hover: #203A61;
+  --surface-secondary: #14213D;
+  --border-subtle: #E2DDD3;
+  --border-strong: #C8C1B4;
+  --border-silver: #E2DDD3;
+  --text-primary: #1E2430;          /* 14.27:1 on Alabaster */
+  --text-secondary: #4A5568;        /* 6.91:1 on Alabaster */
+  --text-secondary-light: #4A5568;  /* 7.53:1 on white */
+  --text-muted: #5E6776;            /* 5.24:1 on Alabaster */
+  --text-muted-raw: #94A3B8;        /* Dark surfaces */
+  --text-inverse-primary: #F8F9FC;  /* 15.17:1 on Midnight */
+  --text-inverse-secondary: #CBD5E1;/* 10.76:1 on Midnight */
+  --accent-copper: #C27803;         /* Burnished Amber accents & rules */
+  --accent-copper-deep: #9A5B00;    /* 5.43:1 white text */
+  --accent-copper-text: #8F5300;    /* 5.66:1 on Alabaster */
+  --accent-copper-light: #F0B95A;   /* 8.97:1 on Midnight */
+  --focus-ring: #C27803;
 
-  * {
-    border-color: #E2E8F0;
+  /* Semantic Status Tokens */
+  --status-success: #2F6B55;
+  --status-success-bg: #E9F3EE;
+  --status-success-border: #B8D6C8;
+  --status-warning: #8F5300;
+  --status-warning-bg: #FBF3E4;
+  --status-warning-border: #E8CE9C;
+  --status-error: #9B2C2C;
+  --status-error-bg: #FDF0F0;
+  --status-error-border: #EABABA;
+  --status-info: #2B4C7E;
+  --status-info-bg: #EBF0F7;
+  --status-info-border: #C1D1E6;
+
+  /* Spacing & Layout Scale */
+  --space-page-x: 1.5rem;
+  --container-marketing: 1280px;
+  --container-editorial: 1120px;
+  --container-erp: 1440px;
+  --container-narrow: 760px;
+
+  /* Warm Frosted Liquid Glass Tokens */
+  --glass-bg-light: rgba(255, 255, 255, 0.78);
+  --glass-bg-light-scrolled: rgba(255, 255, 255, 0.88);
+  --glass-bg-dark: rgba(20, 33, 61, 0.72);
+  --glass-border-light: rgba(255, 255, 255, 0.92);
+  --glass-edge-light: rgba(20, 33, 61, 0.08);
+  --glass-border-dark: rgba(255, 255, 255, 0.16);
+  --glass-edge-dark: rgba(203, 213, 225, 0.16);
+
+  /* Calm Human Motion Tokens */
+  --motion-control: 140ms;
+  --motion-fast: 140ms;
+  --motion-hover: 170ms;
+  --motion-popover: 185ms;
+  --motion-dialog: 210ms;
+  --motion-page: 250ms;
+  --ease-industrial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-snap: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.dark {
+  --surface-page: #0B1324;
+  --surface-card: #101B33;
+  --surface-elevated: #14213D;
+  --surface-satin: #111D36;
+  --surface-inverse: #0B1324;
+  --surface-accent: #2B4C7E;
+  --surface-primary: #3C66A6;
+  --surface-primary-hover: #4A77BA;
+  --surface-secondary: #1E3056;
+  --border-subtle: #1E3056;
+  --border-strong: #2F4674;
+  --text-primary: #F8F9FC;
+  --text-secondary: #CBD5E1;
+  --text-muted: #94A3B8;
+  --accent-copper: #F0B95A;
+  --accent-copper-deep: #C27803;
+  --accent-copper-text: #F0B95A;
+  --focus-ring: #F0B95A;
+
+  --status-success: #9AD7BF;
+  --status-success-bg: #122E25;
+  --status-success-border: #255846;
+  --status-warning: #F7D493;
+  --status-warning-bg: #31230E;
+  --status-warning-border: #5E431B;
+  --status-error: #F4B3B3;
+  --status-error-bg: #35181A;
+  --status-error-border: #683034;
+  --status-info: #B7CEF0;
+  --status-info-bg: #14243D;
+  --status-info-border: #2A4773;
+}
+
+@layer base {
+  html {
+    background-color: var(--surface-page);
+    color: var(--text-primary);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-feature-settings: "kern" 1, "liga" 1;
   }
 
   body {
-    color: #101C2C;
-    background-color: #FFFFFF;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--surface-page);
+    color: var(--text-primary);
+    font-family: var(--font-work-sans), "Work Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-size: 15.5px;
+    line-height: 1.62;
+    overflow-x: hidden;
   }
 
-  ::selection {
-    background-color: #F5B82E;
-    color: #101C2C;
+  h1, h2, h3 {
+    font-family: var(--font-newsreader), Georgia, Cambria, serif;
+    letter-spacing: -0.02em;
+    font-optical-sizing: auto;
+  }
+
+  code, pre, .tabular-nums {
+    font-family: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: var(--surface-page);
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border-strong);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--surface-accent);
   }
 }
 
-/* Custom industrial utilities */
-.bg-grid-pattern {
-  background-size: 32px 32px;
-  background-image: 
-    linear-gradient(to right, rgba(37, 43, 51, 0.05) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(37, 43, 51, 0.05) 1px, transparent 1px);
+/* ============================================================
+   WARM EDITORIAL SURFACE SYSTEM (Calm, human, daylight-led)
+   ============================================================ */
+
+/* 1. Soft Warm Alabaster Paper */
+.surface-brushed-steel {
+  background-color: #F7F5F0;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 10% 0%, rgba(255, 255, 255, 0.72) 0%, rgba(247, 245, 240, 0) 65%),
+    linear-gradient(180deg, #F8F6F2 0%, #F4F1EA 100%);
 }
 
-.bg-grid-pattern-dark {
+/* 2. Deep Midnight Harbour Navy */
+.surface-gunmetal {
+  background-color: #14213D;
+  background-image:
+    radial-gradient(ellipse 75% 65% at 88% 8%, rgba(56, 98, 163, 0.34) 0%, rgba(20, 33, 61, 0) 62%),
+    radial-gradient(ellipse 50% 50% at 10% 95%, rgba(194, 120, 3, 0.08) 0%, rgba(20, 33, 61, 0) 60%),
+    linear-gradient(160deg, #162545 0%, #101B33 100%);
+}
+
+/* 3. Warm Linen Band */
+.surface-satin-silver {
+  background-color: #EFECE5;
+  background-image:
+    linear-gradient(180deg, #F2EFE8 0%, #EAE5DC 100%);
+}
+
+/* 4. Crisp Ivory White Surface */
+.surface-industrial-light {
+  background-color: #FFFFFF;
+}
+
+/* 5. Delicate Drafting Grid (very faint) */
+.surface-tech-grid {
+  background-image:
+    linear-gradient(to right, rgba(20, 33, 61, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(20, 33, 61, 0.03) 1px, transparent 1px);
   background-size: 40px 40px;
-  background-image: 
-    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
 }
 
-/* Subtle industrial steel grain effect */
-.steel-gradient {
-  background: linear-gradient(135deg, #101C2C 0%, #18273D 50%, #252B33 100%);
+.surface-tech-grid-dark {
+  background-image:
+    linear-gradient(to right, rgba(248, 249, 252, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 249, 252, 0.035) 1px, transparent 1px);
+  background-size: 44px 44px;
 }
 
-.steel-accent-gradient {
-  background: linear-gradient(135deg, #F5B82E 0%, #E5A91E 100%);
+/* ============================================================
+   WARM FROSTED LIQUID GLASS NAVIGATION
+   ============================================================ */
+
+.liquid-glass {
+  background: var(--glass-bg-light);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+  border: 1px solid var(--glass-border-light);
+  outline: 1px solid var(--glass-edge-light);
+  box-shadow:
+    0 12px 32px -14px rgba(20, 33, 61, 0.16),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  transition:
+    background-color var(--motion-hover) var(--ease-industrial),
+    box-shadow var(--motion-hover) var(--ease-industrial),
+    transform var(--motion-hover) var(--ease-industrial);
 }
 
+.liquid-glass-scrolled {
+  background: var(--glass-bg-light-scrolled);
+  box-shadow:
+    0 14px 36px -14px rgba(20, 33, 61, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98);
+}
+
+.liquid-glass-dark {
+  background: var(--glass-bg-dark);
+  -webkit-backdrop-filter: blur(18px) saturate(150%);
+  backdrop-filter: blur(18px) saturate(150%);
+  border: 1px solid var(--glass-border-dark);
+  outline: 1px solid var(--glass-edge-dark);
+  box-shadow:
+    0 14px 34px -14px rgba(7, 12, 24, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+}
+
+.liquid-glass-topbar {
+  background: rgba(255, 255, 255, 0.82);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+  border-bottom: 1px solid rgba(226, 221, 211, 0.85);
+}
+
+.dark .liquid-glass-topbar {
+  background: rgba(16, 27, 51, 0.84);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass,
+  .liquid-glass-scrolled,
+  .liquid-glass-topbar {
+    background: #FFFFFF;
+  }
+  .liquid-glass-dark,
+  .dark .liquid-glass-topbar {
+    background: #101B33;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  top: -100px;
+  left: 12px;
+  z-index: 100;
+  background: var(--surface-inverse);
+  color: var(--surface-card);
+  padding: 8px 16px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 999px;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 12px;
+}
+
+/* ============================================================
+   KEYFRAMES & MOTION UTILITIES
+   ============================================================ */
+
+@keyframes scFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes scRiseIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes scPopoverIn {
+  from { opacity: 0; transform: translateY(-4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes scModalIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes scDrawerRightIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scDrawerLeftIn {
+  from { opacity: 0; transform: translateX(-20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes scSkeletonPulse {
+  0%, 100% { opacity: 0.62; }
+  50% { opacity: 1; }
+}
+
+.sc-fade-in { animation: scFadeIn var(--motion-page) var(--ease-industrial) both; }
+.sc-rise-in { animation: scRiseIn var(--motion-page) var(--ease-industrial) both; }
+.sc-route-in { animation: scFadeIn var(--motion-page) var(--ease-industrial) both; }
+.sc-delay-1 { animation-delay: 55ms; }
+.sc-delay-2 { animation-delay: 110ms; }
+.sc-delay-3 { animation-delay: 165ms; }
+.sc-popover-in { animation: scPopoverIn var(--motion-popover) var(--ease-industrial) both; }
+.sc-backdrop-in { animation: scFadeIn var(--motion-hover) var(--ease-industrial) both; }
+.sc-modal-in { animation: scModalIn var(--motion-dialog) var(--ease-industrial) both; }
+.sc-drawer-right-in { animation: scDrawerRightIn var(--motion-dialog) var(--ease-industrial) both; }
+.sc-drawer-left-in { animation: scDrawerLeftIn var(--motion-dialog) var(--ease-industrial) both; }
+.sc-skeleton { animation: scSkeletonPulse 1.4s ease-in-out infinite; }
+
+.sc-reveal-ready {
+  opacity: 0;
+  transform: translateY(12px);
+  transition:
+    opacity var(--motion-page) var(--ease-industrial),
+    transform var(--motion-page) var(--ease-industrial);
+}
+.sc-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .sc-reveal-ready {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
+@media print {
+  @page { margin: 12mm; }
+  body { background: #FFFFFF !important; color: #000000 !important; }
+}

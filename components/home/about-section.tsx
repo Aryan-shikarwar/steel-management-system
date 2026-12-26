@@ -14,7 +14,7 @@ export function AboutSection() {
             <div className="relative rounded-sm overflow-hidden shadow-card border-4 border-white bg-steel-navy h-[400px]">
               <IndustrialImage
                 src="/images/general/stockyard.jpg"
-                fallbackSrc="/images/general/stockyard.jpg"
+                fallbackSrc="/images/general/stockyard.svg"
                 alt="Structural steel yard stock storage"
                 overlay={true}
               />
@@ -30,7 +30,7 @@ export function AboutSection() {
             </div>
 
             {/* Industrial Accent Block */}
-            <div className="hidden sm:block absolute -bottom-6 -right-6 bg-steel-navy text-white p-5 rounded-sm shadow-xl border-t-2 border-steel-yellow max-w-xs z-20">
+            <div className="hidden sm:block absolute -bottom-6 -right-6 bg-basalt text-mineral-surface p-5 border border-basalt border-t-2 border-t-oxide max-w-xs z-20">
               <p className="text-xs font-bold uppercase tracking-wider text-steel-yellow">
                 Direct Yard Supply
               </p>

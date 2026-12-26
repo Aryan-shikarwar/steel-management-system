@@ -1,8 +1,7 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 
-export interface SelectProps
-  extends React.SelectHTMLAttributes<HTMLSelectElement> {
+export interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string;
   error?: string;
   helperText?: string;
@@ -14,53 +13,51 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     const generatedId = React.useId();
     const cleanLabel = label ? label.replace(/\s*\*+$/, "").trim() : "";
     const selectId = id || generatedId;
+    const errorId = error ? `${selectId}-error` : undefined;
+    const helperId = helperText && !error ? `${selectId}-helper` : undefined;
 
     return (
       <div className="w-full space-y-1.5 text-left">
         {cleanLabel && (
           <label
             htmlFor={selectId}
-            className="block text-xs font-bold uppercase tracking-wider text-steel-navy"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-steelblue dark:text-slate-300"
           >
             {cleanLabel}
-            {required && <span className="text-red-500 font-bold ml-1">*</span>}
+            {required && <span className="text-copper-dark dark:text-copper-light ml-1">*</span>}
           </label>
         )}
-        <div className="relative">
-          <select
-            id={selectId}
-            ref={ref}
-            required={required}
-            className={cn(
-              "w-full px-4 py-2.5 bg-white border border-slate-300 rounded-sm text-steel-navy focus:outline-none focus:ring-2 focus:ring-steel-yellow focus:border-steel-navy transition-all text-sm appearance-none cursor-pointer pr-10",
-              error && "border-red-500 focus:ring-red-400",
-              className
-            )}
-            {...props}
-          >
-            {options.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
-            <svg
-              className="h-4 w-4 fill-current"
-              viewBox="0 0 20 20"
-            >
-              <path
-                fillRule="evenodd"
-                d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z"
-                clipRule="evenodd"
-              />
-            </svg>
-          </div>
-        </div>
-        {helperText && !error && (
-          <p className="text-xs text-slate-500">{helperText}</p>
+        <select
+          id={selectId}
+          ref={ref}
+          required={required}
+          aria-invalid={Boolean(error)}
+          aria-describedby={errorId || helperId}
+          className={cn(
+            "w-full h-10 px-3 bg-white border border-mist-border rounded-sm text-sm text-graphite transition-colors",
+            "focus:outline-none focus:ring-2 focus:ring-copper/70 focus:border-copper",
+            "dark:bg-graphite-900 dark:border-graphite-700 dark:text-mist",
+            error && "border-red-600 focus:ring-red-500 focus:border-red-600",
+            className
+          )}
+          {...props}
+        >
+          {options.map((opt) => (
+            <option key={opt.value} value={opt.value}>
+              {opt.label}
+            </option>
+          ))}
+        </select>
+        {error && (
+          <p id={errorId} className="text-xs text-red-700 dark:text-red-400 font-medium">
+            {error}
+          </p>
         )}
-        {error && <p className="text-xs text-red-600 font-medium">{error}</p>}
+        {helperText && !error && (
+          <p id={helperId} className="text-xs text-slate-600 dark:text-slate-400">
+            {helperText}
+          </p>
+        )}
       </div>
     );
   }

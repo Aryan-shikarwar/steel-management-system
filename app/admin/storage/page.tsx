@@ -302,7 +302,7 @@ export default function StorageManagementPage() {
             Storage Management &amp; Usage Monitoring
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Monitor PostgreSQL database limits, Supabase Storage files, backup status, and safely clean unreferenced images.
+            Inspect PostgreSQL storage usage, bucket objects, encrypted backup verification status, and unreferenced image assets.
           </p>
         </div>
 
@@ -1246,7 +1246,13 @@ export default function StorageManagementPage() {
                 </div>
               </div>
               <p className="text-[11px] text-slate-500 pt-1">
-                Last test result: <strong className="text-emerald-700">Verified Restorable</strong> • Logged in PostgreSQL `backup_logs` table.
+                Last restore verification:{" "}
+                <strong className="text-steel-navy">
+                  {backupSummary?.latestRestoreTestAt
+                    ? new Date(backupSummary.latestRestoreTestAt).toLocaleString("en-IN")
+                    : "Not yet executed"}
+                </strong>{" "}
+                • Logged in PostgreSQL `backup_logs` table.
               </p>
             </div>
           </div>

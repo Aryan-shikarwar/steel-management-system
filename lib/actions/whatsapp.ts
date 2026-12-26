@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
-import { canManageBilling } from "@/lib/auth/permissions";
+import { canDispatchWhatsApp, canViewBilling } from "@/lib/auth/permissions";
 import { isValidUuid } from "@/lib/validations/schemas";
 import {
   sendWhatsAppTemplate,
@@ -40,8 +40,8 @@ export async function dispatchWhatsAppInvoice(
   options?: { testMode?: boolean }
 ): Promise<WhatsAppDispatchResponse> {
   const auth = await authorizeStaffAction(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to send WhatsApp invoices."
+    canDispatchWhatsApp,
+    "Unauthorized. WhatsApp dispatch permission is required."
   );
   if (!auth.ok) {
     return {
@@ -177,8 +177,8 @@ export async function dispatchWhatsAppPaymentReminder(
   options?: { testMode?: boolean; force?: boolean }
 ): Promise<WhatsAppDispatchResponse> {
   const auth = await authorizeStaffAction(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to send payment reminders."
+    canDispatchWhatsApp,
+    "Unauthorized. WhatsApp reminder permission is required."
   );
   if (!auth.ok) {
     return {
@@ -352,8 +352,8 @@ export async function dispatchWhatsAppPaymentReminder(
 
 export async function getInvoiceWhatsAppLogs(invoiceId: string) {
   await requireStaffAccess(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to view WhatsApp logs."
+    canViewBilling,
+    "Unauthorized. Billing read permission is required to view WhatsApp logs."
   );
   const configured = isSupabaseConfigured();
   if (!configured || !isValidUuid(invoiceId)) return [];

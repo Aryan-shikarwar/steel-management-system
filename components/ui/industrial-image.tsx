@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Layers } from "lucide-react";
 
@@ -8,15 +9,21 @@ interface IndustrialImageProps extends React.ImgHTMLAttributes<HTMLImageElement>
   fallbackSrc?: string;
   overlay?: boolean;
   aspectRatioClass?: string;
+  sizes?: string;
+  priority?: boolean;
 }
 
 export function IndustrialImage({
   src,
   fallbackSrc = "/images/products/pipes.svg",
-  alt = "SteelCore Industrial Systems",
+  alt = "Structural steel product",
   className,
   overlay = false,
   aspectRatioClass,
+  loading = "lazy",
+  decoding = "async",
+  sizes = "(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw",
+  priority = false,
   ...props
 }: IndustrialImageProps) {
   const [imgSrc, setImgSrc] = useState<string>(src || fallbackSrc);
@@ -35,42 +42,62 @@ export function IndustrialImage({
     }
   };
 
+  const useNextImage =
+    !failed &&
+    imgSrc.startsWith("/images/") &&
+    !imgSrc.toLowerCase().endsWith(".svg");
+
   return (
     <div
       className={cn(
-        "relative w-full h-full overflow-hidden bg-steel-navy select-none",
+        "relative w-full h-full overflow-hidden bg-mineral-deep select-none",
         aspectRatioClass
       )}
     >
       {!failed ? (
-        <img
-          src={imgSrc}
-          alt={alt}
-          onError={handleError}
-          className={cn(
-            "w-full h-full object-cover object-center transition-transform duration-300",
-            className
-          )}
-          {...props}
-        />
+        useNextImage ? (
+          <Image
+            src={imgSrc}
+            alt={alt}
+            fill
+            sizes={sizes}
+            priority={priority || loading === "eager"}
+            onError={handleError}
+            className={cn(
+              "object-cover object-center transition-opacity duration-200",
+              className
+            )}
+          />
+        ) : (
+          <img
+            src={imgSrc}
+            alt={alt}
+            loading={loading}
+            decoding={decoding}
+            onError={handleError}
+            className={cn(
+              "w-full h-full object-cover object-center transition-opacity duration-200",
+              className
+            )}
+            {...props}
+          />
+        )
       ) : (
-        /* Ultimate fallback if both external and local fallback fail */
-        <div className="w-full h-full flex flex-col items-center justify-center bg-steel-navy-dark text-slate-300 p-4 border border-steel-graphite text-center">
-          <Layers className="w-8 h-8 text-steel-yellow mb-2 opacity-80" />
-          <span className="text-xs font-bold uppercase tracking-wider text-white">
+        <div className="w-full h-full flex flex-col items-center justify-center bg-basalt text-mineral p-4 border border-basalt-700 text-center">
+          <Layers className="w-7 h-7 text-oxide-light mb-2 stroke-[1.5]" />
+          <span className="font-heading text-xs font-bold uppercase tracking-wider text-mineral-surface">
             {alt}
           </span>
-          <span className="text-[10px] text-slate-400 mt-1">
-            Central Steel Depot • Logistics Hub
+          <span className="font-mono text-[10px] text-mineral/60 mt-1">
+            Image unavailable
           </span>
         </div>
       )}
 
-      {/* Optional Dark Industrial Gradient Overlay */}
+      {/* Optional subtle scrim only when explicitly requested for overlaid text legibility */}
       {overlay && (
-        <div className="absolute inset-0 bg-gradient-to-t from-steel-navy/90 via-steel-navy/30 to-transparent pointer-events-none" />
+        <div className="absolute inset-0 bg-basalt/35 pointer-events-none" />
       )}
     </div>
   );
 }
-

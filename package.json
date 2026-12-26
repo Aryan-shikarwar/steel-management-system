@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts"
+    "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts tests/security/*.test.ts tests/integrity/*.test.ts tests/e2e/*.test.ts tests/advanced/*.test.ts tests/portal/*.test.ts tests/operations/*.test.ts",
+    "test:db": "bash supabase/tests/run_db_tests.sh",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
@@ -22,6 +24,7 @@
     "tailwind-merge": "^2.5.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@types/node": "^20.17.6",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",

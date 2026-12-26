@@ -1,10 +1,10 @@
 "use client";
 
+import React from "react";
 import { usePathname } from "next/navigation";
-import { TopBar } from "./top-bar";
-import { Navbar } from "./navbar";
-import { Footer } from "./footer";
-import { WhatsAppFloat } from "./whatsapp-float";
+import { TopBar } from "@/components/layout/top-bar";
+import { Navbar } from "@/components/layout/navbar";
+import { Footer } from "@/components/layout/footer";
 
 export function PublicShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -18,10 +18,10 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
     <>
       <TopBar />
       <Navbar />
-      <main className="flex-1">{children}</main>
+      <main id="main-content" className="flex-1 w-full bg-mineral">
+        {children}
+      </main>
       <Footer />
-      <WhatsAppFloat />
     </>
   );
 }
-

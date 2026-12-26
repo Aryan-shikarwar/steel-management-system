@@ -2,6 +2,12 @@
 import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { runAutomatedDailyBackup } from "@/lib/backup/engine";
+import {
+  RATE_LIMIT_POLICIES,
+  checkRateLimit,
+  extractClientIp,
+} from "@/lib/security/rate-limit";
+import { verifyReplayWindow } from "@/lib/security/http";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300; // 5 minutes execution window for backups
@@ -26,6 +32,15 @@ export async function POST(req: NextRequest) {
 }
 
 async function handleBackupExecution(req: NextRequest) {
+  const clientIp = extractClientIp((name) => req.headers.get(name));
+  const limit = checkRateLimit(`cron:backup:${clientIp}`, RATE_LIMIT_POLICIES.CRON_BACKUP);
+  if (!limit.allowed) {
+    return NextResponse.json(
+      { error: "Too many backup requests." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
   // Fail closed when CRON_SECRET is missing or bearer token does not match
   const authHeader = req.headers.get("authorization");
   const cronSecret = process.env.CRON_SECRET?.trim();
@@ -33,6 +48,15 @@ async function handleBackupExecution(req: NextRequest) {
   if (!cronSecret || !isValidBearerToken(authHeader, cronSecret)) {
     return NextResponse.json(
       { error: "Unauthorized. Valid CRON_SECRET bearer token required." },
+      { status: 401 }
+    );
+  }
+
+  // Optional replay-window enforcement when caller supplies x-backup-timestamp
+  const tsHeader = req.headers.get("x-backup-timestamp");
+  if (tsHeader && !verifyReplayWindow(tsHeader)) {
+    return NextResponse.json(
+      { error: "Request timestamp outside acceptable replay window." },
       { status: 401 }
     );
   }

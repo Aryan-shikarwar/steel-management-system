@@ -4,7 +4,14 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
-import { canCreateStockMovement, canManageBilling } from "@/lib/auth/permissions";
+import {
+  canCancelInvoice,
+  canCreateStockMovement,
+  canViewBilling,
+  hasPermission,
+} from "@/lib/auth/permissions";
+import { validateDiscountAuthorization } from "@/lib/security/business-controls";
+import { recordAuditLog } from "@/lib/security/audit";
 import { toUserMessage } from "@/lib/errors";
 import {
   isValidUuid,
@@ -182,8 +189,8 @@ const BASELINE_INVOICES: BaselineInvoice[] = [
 
 export async function getInvoices(filterStatus?: string, search?: string) {
   await requireStaffAccess(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to view invoices."
+    canViewBilling,
+    "Unauthorized. Billing read permission is required to view invoices."
   );
   const configured = isSupabaseConfigured();
 
@@ -287,8 +294,8 @@ export async function getInvoices(filterStatus?: string, search?: string) {
 
 export async function createInvoice(input: CreateInvoiceInput) {
   const auth = await authorizeStaffAction(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to create invoices."
+    (role) => hasPermission(role, "canCreateInvoice"),
+    "Unauthorized. Invoice creation permission is required."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };
@@ -337,6 +344,18 @@ export async function createInvoice(input: CreateInvoiceInput) {
 
   if (totals.discountAmount > totals.subtotal) {
     return { success: false, error: "Discount amount cannot exceed the invoice subtotal." };
+  }
+
+  // Enforce role-based discount authorization threshold when Supabase is configured
+  if (configured && session) {
+    const discountCheck = validateDiscountAuthorization({
+      role: session.role,
+      subtotal: totals.subtotal,
+      discountAmount: totals.discountAmount,
+    });
+    if (!discountCheck.allowed) {
+      return { success: false, error: discountCheck.error };
+    }
   }
 
   const {
@@ -547,26 +566,22 @@ export async function createInvoice(input: CreateInvoiceInput) {
       };
     }
 
-    // Audit log (non-blocking)
-    try {
-      await supabase.from("audit_logs").insert({
-        user_id: creatorId,
-        action: input.status === "issued" ? "INVOICE_ISSUED" : "INVOICE_DRAFT_CREATED",
-        entity_type: "invoices",
-        entity_id: invoice.id,
-        details: {
-          invoice_number: invoiceNumber,
-          subtotal,
-          discount_amount: discountAmount,
-          discount_type: input.discountType,
-          total_amount: grandTotal,
-          round_off: totals.roundOff,
-          status: input.status,
-        },
-      });
-    } catch (auditErr) {
-      console.error("Failed to write invoice audit log:", auditErr);
-    }
+    // Audit log (redacted, non-blocking)
+    await recordAuditLog(supabase as any, {
+      actorId: creatorId,
+      action: input.status === "issued" ? "INVOICE_ISSUED" : "INVOICE_DRAFT_CREATED",
+      resource: "invoices",
+      entityId: invoice.id,
+      metadata: {
+        invoice_number: invoiceNumber,
+        subtotal,
+        discount_amount: discountAmount,
+        discount_type: input.discountType,
+        total_amount: grandTotal,
+        round_off: totals.roundOff,
+        status: input.status,
+      },
+    });
 
     revalidatePath("/admin/billing");
     revalidatePath("/admin/inventory");
@@ -578,8 +593,8 @@ export async function createInvoice(input: CreateInvoiceInput) {
 
 export async function getInvoiceById(id: string): Promise<BaselineInvoice | null> {
   await requireStaffAccess(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to view invoices."
+    canViewBilling,
+    "Unauthorized. Billing read permission is required to view invoices."
   );
   const configured = isSupabaseConfigured();
   if (!configured) {
@@ -709,7 +724,7 @@ export async function getInvoiceById(id: string): Promise<BaselineInvoice | null
  */
 export async function getVariantWarehouseStockAction(variantId: string): Promise<WarehouseStockDetail[]> {
   await requireStaffAccess(
-    (role) => canManageBilling(role) || canCreateStockMovement(role),
+    (role) => canViewBilling(role) || canCreateStockMovement(role),
     "Unauthorized. Inventory or billing access required."
   );
   return await getWarehouseStockForVariant(variantId);
@@ -727,8 +742,8 @@ export async function calculateAllocationAction(
   }>
 ) {
   await requireStaffAccess(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to calculate allocations."
+    (role) => hasPermission(role, "canCreateInvoice"),
+    "Unauthorized. Invoice creation permission is required to calculate allocations."
   );
   return await calculateMultiWarehouseAllocation(items);
 }
@@ -738,7 +753,7 @@ export async function calculateAllocationAction(
  */
 export async function getInvoiceInternalDispatch(invoiceId: string): Promise<InternalDispatchItem[]> {
   await requireStaffAccess(
-    (role) => canManageBilling(role) || canCreateStockMovement(role),
+    (role) => canViewBilling(role) || canCreateStockMovement(role),
     "Unauthorized. Billing or inventory access required."
   );
   return await getInvoiceInternalDispatchDetails(invoiceId);
@@ -749,8 +764,8 @@ export async function getInvoiceInternalDispatch(invoiceId: string): Promise<Int
  */
 export async function finalizeDraftInvoiceAction(invoiceId: string): Promise<{ success: boolean; error?: string }> {
   const auth = await authorizeStaffAction(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to finalize invoices."
+    (role) => hasPermission(role, "canFinalizeInvoice"),
+    "Unauthorized. Accountant, Manager, Owner, or Super Admin permission is required to finalize invoices."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };
@@ -895,8 +910,8 @@ export async function cancelInvoiceAction(
   reason: string = "Admin manual cancellation"
 ): Promise<{ success: boolean; error?: string }> {
   const auth = await authorizeStaffAction(
-    canManageBilling,
-    "Unauthorized. Billing permission is required to cancel invoices."
+    canCancelInvoice,
+    "Unauthorized. Manager, Owner, or Super Admin permission is required to cancel invoices."
   );
   if (!auth.ok) {
     return { success: false, error: auth.error };

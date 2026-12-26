@@ -1,41 +1,42 @@
 /**
- * Centralized site configuration for ForgeFlow ERP.
- * Configurable template designed for steel suppliers, stockholders, and trading enterprises.
+ * Centralized site configuration for SteelCore ERP.
+ * Software platform for steel distribution, inventory ledger control, procurement, and operations.
+ * Contact details below are configurable template placeholders, not live SteelCore warehouse operations.
  */
 
 export const siteConfig = {
-  name: "ForgeFlow ERP",
-  shortName: "ForgeFlow",
-  initials: "FF",
-  tagline: "Powering Every Link in the Steel Supply Chain.",
+  name: "SteelCore ERP",
+  shortName: "SteelCore",
+  initials: "SC",
+  tagline: "Control Every Tonne. Connect Every Operation.",
   description:
-    "End-to-end steel trading, structural inventory management, multi-warehouse dispatch, and GST billing platform for steel distributors and hardware suppliers.",
-  url: "https://forgeflow-erp.example.com",
+    "Steel distribution ERP software for multi-warehouse inventory ledgers, Goods Receipt Notes, theoretical weight calculations, quotations, GST billing, and dispatch tracking.",
+  url: process.env.NEXT_PUBLIC_SITE_URL || "https://steelcore-erp-two.vercel.app",
 
   contact: {
     address: {
-      line1: "Plot 14, Industrial Estate, Sector 4",
-      city: "Metro Industrial Hub",
+      line1: "Template Yard Address (Configurable)",
+      city: "Configurable City",
       state: "State / Region",
       postalCode: "400001",
       country: "India",
-      display: "Plot 14, Industrial Estate, Sector 4, Metro Logistics Zone 400001",
+      display: "Configurable in Admin Settings (template placeholder)",
       isVerified: false,
-      verificationNote: "Configurable enterprise yard address template — customizable per business in Admin Settings",
+      verificationNote: "Placeholder template — operators configure their own depot address in Admin Settings.",
     },
     phone: {
       primary: "+91 90000 00000",
-      display: "+91 90000 00000",
+      display: "+91 90000 00000 (template)",
       link: "tel:+919000000000",
       isVerified: false,
-      note: "Configurable sales hotline template",
+      note: "Placeholder telephone template — replace before production handover.",
     },
     whatsapp: {
       number: "919000000000", // E.164 format without '+'
       display: "+91 90000 00000",
       link: "https://wa.me/919000000000",
       isVerified: false,
-      note: "Configurable WhatsApp Business order desk",
+      note: "Placeholder WhatsApp Business number template.",
     },
     email: {
       primary: "info@steelcore-erp.com",
@@ -43,31 +44,32 @@ export const siteConfig = {
       isVerified: false,
     },
     timings: {
-      weekdays: "Monday – Saturday: 8:30 AM – 8:00 PM",
-      sunday: "Sunday: 9:00 AM – 1:30 PM",
+      weekdays: "Template schedule: Mon–Sat, 8:30 AM – 8:00 PM",
+      sunday: "Template schedule: Sun, 9:00 AM – 1:30 PM",
       isVerified: false,
-      note: "Standard commercial depot schedule",
+      note: "Configurable operating hours template.",
     },
     googleMaps: {
       destinationQuery: "Industrial Estate, Steel Market",
       embedUrl: "https://maps.google.com/maps?q=Industrial+Area,+Steel+Market&t=&z=13&ie=UTF8&iwloc=&output=embed",
-      isVerifiedLocality: true,
+      isVerifiedLocality: false,
       isExactPinVerified: false,
-      disclaimer: "Displays default industrial zone map. Update your exact depot coordinates in Admin Settings.",
+      disclaimer: "Generic industrial area map preview. Set your actual depot coordinates in Admin Settings.",
     },
   },
 
   businessDetails: {
-    natureOfBusiness: "Retailer, Wholesaler & Project Supplier of Structural Steel & Industrial Hardware",
-    location: "Industrial Estate, Sector 4",
-    phaseNotice: "ForgeFlow ERP — Steel Distribution & Operations Platform.",
+    natureOfBusiness: "Steel Distribution & Operations Management Software",
+    location: "Software Platform — Configurable Per Deployment",
+    phaseNotice: "SteelCore ERP — Demonstrable software platform. Not an operating steel warehouse.",
   },
 
   navigation: [
-    { title: "Home", href: "/" },
-    { title: "About Us", href: "/about" },
-    { title: "Products", href: "/products" },
-    { title: "Services", href: "/services" },
+    { title: "Overview", href: "/" },
+    { title: "Catalogue", href: "/products" },
+    { title: "Calculator", href: "/calculator" },
+    { title: "BOQ Enquiry", href: "/boq" },
+    { title: "Workflows", href: "/services" },
     { title: "Contact", href: "/contact" },
   ],
 
@@ -76,7 +78,7 @@ export const siteConfig = {
     { title: "Inventory", href: "/admin/inventory", icon: "Package" },
     { title: "Quotations", href: "/admin/quotations", icon: "FileText" },
     { title: "Customers", href: "/admin/customers", icon: "Users" },
-    { title: "Orders & Billing", href: "/admin/billing", icon: "Receipt" },
+    { title: "Billing & Payments", href: "/admin/billing", icon: "Receipt" },
     { title: "Suppliers", href: "/admin/suppliers", icon: "Truck" },
     { title: "Settings", href: "/admin/settings", icon: "Settings" },
   ],

@@ -2,13 +2,9 @@ import React from "react";
 import Link from "next/link";
 import { Metadata } from "next";
 import {
-  Building2,
-  MapPin,
-  ShieldCheck,
   CheckCircle2,
   ArrowRight,
   Truck,
-  Wrench,
   Scale,
   FileCheck,
 } from "lucide-react";
@@ -17,27 +13,26 @@ import { Button } from "@/components/ui/button";
 import { DemoNotice } from "@/components/ui/demo-notice";
 
 export const metadata: Metadata = {
-  title: `About Us | ${siteConfig.name}`,
+  title: "About SteelCore ERP",
   description:
-    "Learn about SteelCore Industrial Systems, a universal steel inventory management, multi-warehouse dispatch, and commercial hardware supply platform.",
+    "Overview of SteelCore ERP — software for steel distribution, multi-warehouse inventory ledgers, Goods Receipt Notes, GST billing, and dispatch tracking.",
 };
 
 export default function AboutPage() {
   return (
-    <div className="bg-white text-steel-navy">
+    <div className="bg-mineral text-ink">
       {/* Subpage Header Banner */}
-      <div className="bg-steel-navy py-16 lg:py-20 text-white relative overflow-hidden border-b-4 border-steel-yellow">
-        <div className="absolute inset-0 bg-grid-pattern-dark opacity-20 pointer-events-none" />
+      <div className="bg-ink py-16 lg:py-20 text-paper relative overflow-hidden border-b border-concrete">
         <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl space-y-3">
-            <span className="text-xs font-bold uppercase tracking-widest text-steel-yellow">
-              Enterprise Profile
+            <span className="font-mono text-xs font-medium uppercase tracking-widest text-oxide-light">
+              Software Overview
             </span>
-            <h1 className="text-4xl sm:text-5xl font-black tracking-tight text-white">
+            <h1 className="font-heading text-4xl sm:text-5xl font-bold tracking-tight text-paper">
               About {siteConfig.name}
             </h1>
-            <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-              Powering construction, fabrication, and engineering supply chains with multi-warehouse inventory precision.
+            <p className="text-concrete text-base sm:text-lg leading-relaxed">
+              Operational software built specifically for steel distributors, stockholders, and fabrication material suppliers.
             </p>
           </div>
         </div>
@@ -45,112 +40,111 @@ export default function AboutPage() {
 
       {/* Main Content Area */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-16">
-        {/* Transparency Banner */}
         <DemoNotice
-          title="Enterprise Platform Overview"
-          message="SteelCore Industrial Systems is designed as a configurable steel supply and inventory ERP platform. Company details, certifications, and warehouse hubs are customizable per organization."
+          title="Software Demonstration Platform"
+          message="SteelCore ERP is a software product, not an operating steel warehouse. All catalogue entries, sample stock balances, and contact placeholders shown in this build are illustrative demonstration records."
         />
 
-        {/* Narrative & Operations Section */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        {/* Narrative & System Facts */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
           <div className="lg:col-span-7 space-y-6">
             <div className="space-y-2">
-              <span className="text-xs font-extrabold uppercase tracking-widest text-amber-600">
-                Who We Are
+              <span className="font-mono text-xs font-medium uppercase tracking-widest text-oxide-text">
+                What SteelCore Does
               </span>
-              <h2 className="text-3xl font-extrabold text-steel-navy">
-                Dependable Steel Procurement for Modern Construction
+              <h2 className="font-heading text-3xl font-bold text-ink">
+                One ledger from supplier mill receipt to settled GST invoice.
               </h2>
             </div>
 
-            <p className="text-slate-700 leading-relaxed text-sm sm:text-base">
-              <strong>{siteConfig.name}</strong> provides a unified steel and hardware distribution platform engineered for multi-warehouse stock tracking, rapid vehicle dispatch, and accurate commercial GST invoicing across industrial corridors.
+            <p className="text-ink/85 leading-relaxed text-sm sm:text-base">
+              <strong>{siteConfig.name}</strong> models the day-to-day reality of steel distribution: stock held simultaneously in pieces, bundles, running metres, kilograms, and metric tonnes; Material Grades tied to Heat Numbers and Mill Test Certificates; and pricing that depends on customer tiers and Landed Cost.
             </p>
 
-            <p className="text-slate-700 leading-relaxed text-sm sm:text-base">
-              Our business focuses on stocking and supplying structural steel shapes, hot and cold rolled hollow sections, mild steel angles, channels, solid rods, and industrial sheets. We cater to individual fabricators building grills and railings, as well as contractors erecting heavy industrial factory sheds and residential complexes.
+            <p className="text-ink/85 leading-relaxed text-sm sm:text-base">
+              Each operator deployment connects its own warehouses, storage bins, staff roles, GST configuration, and customer accounts on PostgreSQL. This public build demonstrates the interface, calculation engines, and workflow rules without live customer data.
             </p>
 
             <div className="pt-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="p-4 bg-steel-off-white rounded border border-slate-200">
-                <h4 className="font-bold text-sm text-steel-navy flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                  <span>Fair Trade & Standard Weights</span>
+              <div className="p-4 bg-paper rounded-sm border border-concrete">
+                <h4 className="font-semibold text-sm text-ink flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-forest" />
+                  <span>Theoretical vs. Actual Weight</span>
                 </h4>
-                <p className="text-xs text-slate-600 mt-1">
-                  We maintain strict adherence to standardized linear weight calculations and transparent commercial bills.
+                <p className="text-xs text-muted mt-1">
+                  Compare SI-unit Theoretical Weight against Actual Weighbridge Weight before accepting inward stock or posting Dispatch manifests.
                 </p>
               </div>
 
-              <div className="p-4 bg-steel-off-white rounded border border-slate-200">
-                <h4 className="font-bold text-sm text-steel-navy flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-amber-600" />
-                  <span>Direct Yard Dispatch</span>
+              <div className="p-4 bg-paper rounded-sm border border-concrete">
+                <h4 className="font-semibold text-sm text-ink flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-forest" />
+                  <span>Auditable Stock Movements</span>
                 </h4>
-                <p className="text-xs text-slate-600 mt-1">
-                  Prompt vehicle loading for utility pick-ups, light commercial vehicles, and heavy multi-axle trucks.
+                <p className="text-xs text-muted mt-1">
+                  Record Goods Receipt Notes, Stock Reservations, inter-warehouse transfers, and sales deductions against an append-only inventory ledger.
                 </p>
               </div>
             </div>
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded overflow-hidden shadow-card border border-slate-200 bg-steel-navy text-white p-6 space-y-6">
-              <h3 className="text-lg font-bold text-steel-yellow border-b border-steel-graphite pb-3">
-                Quick Business Facts
+            <div className="rounded-sm overflow-hidden border border-ink/20 bg-ink text-paper p-6 space-y-6">
+              <h3 className="font-heading text-lg font-semibold text-paper border-b border-paper/15 pb-3">
+                Platform Specification
               </h3>
 
               <div className="space-y-4 text-xs">
                 <div>
-                  <span className="text-slate-400 block uppercase tracking-wider text-[10px]">
-                    Enterprise Name
+                  <span className="font-mono text-paper/60 block uppercase tracking-wider text-[10px]">
+                    Product
                   </span>
-                  <span className="font-bold text-white text-sm">
+                  <span className="font-semibold text-paper text-sm">
                     {siteConfig.name}
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block uppercase tracking-wider text-[10px]">
-                    Registered Operations
+                  <span className="font-mono text-paper/60 block uppercase tracking-wider text-[10px]">
+                    Deployment Model
                   </span>
-                  <span className="text-slate-200">
-                    {siteConfig.contact.address.display}
-                  </span>
-                </div>
-
-                <div>
-                  <span className="text-slate-400 block uppercase tracking-wider text-[10px]">
-                    Nature of Trade
-                  </span>
-                  <span className="text-slate-200">
-                    Retailer, Wholesaler & Project Material Supplier
+                  <span className="text-paper/85">
+                    Configurable web ERP (Next.js App Router + Supabase PostgreSQL)
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block uppercase tracking-wider text-[10px]">
-                    Core Categories
+                  <span className="font-mono text-paper/60 block uppercase tracking-wider text-[10px]">
+                    Supported Units
                   </span>
-                  <span className="text-slate-200">
-                    Pipes (CR/HR), MS Angles, ISMC Channels, Square/Round Bars, Flat Strips, HR/CR & Galvanized Sheets
+                  <span className="text-paper/85">
+                    Pieces (pc), Bundles (bdl), Running Metres (m), Kilograms (kg), Metric Tonnes (MT)
                   </span>
                 </div>
 
                 <div>
-                  <span className="text-slate-400 block uppercase tracking-wider text-[10px]">
-                    Supply Coverage
+                  <span className="font-mono text-paper/60 block uppercase tracking-wider text-[10px]">
+                    Reference Material Families
                   </span>
-                  <span className="text-slate-200">
-                    Multi-Warehouse Yards &amp; Regional Distribution Hubs
+                  <span className="text-paper/85">
+                    CR/HR Hollow Sections, MS Angles, ISMC Channels, Square/Round/Hex Bars, Flats, HR/CR &amp; Galvanized Sheets
+                  </span>
+                </div>
+
+                <div>
+                  <span className="font-mono text-paper/60 block uppercase tracking-wider text-[10px]">
+                    Build Status
+                  </span>
+                  <span className="text-paper/85">
+                    Software demonstration build — staging database verification required before production rollout
                   </span>
                 </div>
               </div>
 
               <div className="pt-2">
-                <Link href="/contact">
+                <Link href="/demo">
                   <Button variant="primary" size="md" className="w-full justify-center">
-                    <span>Contact Our Sales Desk</span>
+                    <span>Open Guided Demo</span>
                     <ArrowRight className="w-4 h-4 ml-1.5" />
                   </Button>
                 </Link>
@@ -159,39 +153,39 @@ export default function AboutPage() {
           </div>
         </div>
 
-        {/* Operating Pillars */}
-        <div className="space-y-8 pt-8 border-t border-slate-200">
-          <div className="text-center max-w-2xl mx-auto space-y-2">
-            <h2 className="text-2xl sm:text-3xl font-extrabold text-steel-navy">
-              Our Operating Standards
+        {/* Operating Standards Supported by the Software */}
+        <div className="space-y-8 pt-8 border-t border-concrete">
+          <div className="max-w-2xl space-y-2">
+            <h2 className="font-heading text-2xl sm:text-3xl font-bold text-ink">
+              Operational Controls Built Into the Schema
             </h2>
-            <p className="text-xs sm:text-sm text-slate-600">
-              The fundamental guidelines that drive our inventory handling and customer transactions.
+            <p className="text-xs sm:text-sm text-muted">
+              Rules enforced in application code and staged PostgreSQL migrations — independent of any specific distributor deployment.
             </p>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 bg-steel-off-white rounded border border-slate-200 space-y-3">
-              <Scale className="w-8 h-8 text-steel-navy" />
-              <h3 className="font-bold text-base text-steel-navy">Accurate Weighment</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Clear weighing protocols ensure that customers pay precisely for certified metric tonnage and linear meter specifications.
+            <div className="p-6 bg-paper rounded-sm border border-concrete space-y-3">
+              <Scale className="w-7 h-7 text-forest stroke-[1.5]" />
+              <h3 className="font-semibold text-base text-ink">Weighment Discipline</h3>
+              <p className="text-xs text-muted leading-relaxed">
+                Theoretical Weight formulas stay strictly separate from Actual Weighbridge Weight readings, with explicit variance tolerances for inward and outward checks.
               </p>
             </div>
 
-            <div className="p-6 bg-steel-off-white rounded border border-slate-200 space-y-3">
-              <Truck className="w-8 h-8 text-steel-navy" />
-              <h3 className="font-bold text-base text-steel-navy">Dependable Logistics</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Direct coordination with local transport carriers to ensure on-time delivery at job sites without holding up construction crews.
+            <div className="p-6 bg-paper rounded-sm border border-concrete space-y-3">
+              <Truck className="w-7 h-7 text-forest stroke-[1.5]" />
+              <h3 className="font-semibold text-base text-ink">Dispatch Verification</h3>
+              <p className="text-xs text-muted leading-relaxed">
+                Vehicle records include payload limits so Dispatch manifests reject overloaded consignments before generating opaque public tracking links.
               </p>
             </div>
 
-            <div className="p-6 bg-steel-off-white rounded border border-slate-200 space-y-3">
-              <FileCheck className="w-8 h-8 text-steel-navy" />
-              <h3 className="font-bold text-base text-steel-navy">Transparent Quotations</h3>
-              <p className="text-xs text-slate-600 leading-relaxed">
-                Written quotes with transparent breakdown of base price, loading charges, cutting tolerances, and applicable GST.
+            <div className="p-6 bg-paper rounded-sm border border-concrete space-y-3">
+              <FileCheck className="w-7 h-7 text-forest stroke-[1.5]" />
+              <h3 className="font-semibold text-base text-ink">Exact Commercial Billing</h3>
+              <p className="text-xs text-muted leading-relaxed">
+                GST tax splits, discounts, partial payment allocations, credit notes, and Outstanding Balances compute with integer BigInt paise arithmetic.
               </p>
             </div>
           </div>

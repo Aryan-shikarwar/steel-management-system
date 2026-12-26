@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { authorizeStaffAction, requireStaffAccess } from "@/lib/auth/guards";
-import { isOwnerOrAdmin } from "@/lib/auth/permissions";
+import { canManageBackups, canViewStorage } from "@/lib/auth/permissions";
 import { toUserMessage } from "@/lib/errors";
 import {
   runAutomatedDailyBackup,
@@ -23,8 +23,8 @@ export async function triggerManualBackup(): Promise<{
   error?: string;
 }> {
   const auth = await authorizeStaffAction(
-    isOwnerOrAdmin,
-    "Unauthorized. Manual backup triggers require Owner or Administrator permissions."
+    canManageBackups,
+    "Unauthorized. Manual backup triggers require Owner or Super Admin permissions."
   );
   if (!auth.ok) {
     return {
@@ -81,8 +81,8 @@ export async function triggerRestoreTest(): Promise<{
   error?: string;
 }> {
   const auth = await authorizeStaffAction(
-    isOwnerOrAdmin,
-    "Unauthorized. Disaster recovery restoration tests require Owner or Administrator permissions."
+    canManageBackups,
+    "Unauthorized. Disaster recovery restoration tests require Owner or Super Admin permissions."
   );
   if (!auth.ok) {
     return {
@@ -121,8 +121,8 @@ export async function triggerRestoreTest(): Promise<{
 
 export async function getBackupDashboardSummary() {
   await requireStaffAccess(
-    isOwnerOrAdmin,
-    "Unauthorized. Backup summary requires Owner or Administrator permissions."
+    canViewStorage,
+    "Unauthorized. Backup summary requires storage read permissions."
   );
   return await getBackupStatusSummary();
 }

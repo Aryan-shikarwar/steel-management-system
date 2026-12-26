@@ -23,11 +23,13 @@ describe("errors and role permissions", () => {
     assert.equal(toUserMessage({ code: "42501" }, "fallback"), "Permission denied for this operation.");
   });
 
-  it("enforces role matrix strictly", () => {
+  it("enforces hardened role matrix strictly", () => {
+    assert.equal(isOwnerOrAdmin("super_admin"), true);
     assert.equal(isOwnerOrAdmin("owner"), true);
-    assert.equal(isOwnerOrAdmin("admin"), true);
+    assert.equal(isOwnerOrAdmin("admin"), false); // legacy admin maps to manager (least privilege)
     assert.equal(isOwnerOrAdmin("sales_staff"), false);
-    assert.equal(canManageSettings("admin"), true);
+    assert.equal(canManageSettings("owner"), true);
+    assert.equal(canManageSettings("manager"), false);
     assert.equal(canManageSettings("sales_staff"), false);
     assert.equal(canManageBilling("sales_staff"), true);
     assert.equal(canManageBilling("inventory_staff"), false);

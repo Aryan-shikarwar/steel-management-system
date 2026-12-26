@@ -86,10 +86,10 @@ export default function AdminSettingsPage() {
           Configuration &amp; Compliance
         </span>
         <h1 className="text-2xl font-black text-steel-navy">
-          GST &amp; Enterprise System Settings
+          Tax, Company &amp; Approval Settings
         </h1>
         <p className="text-xs text-slate-500 mt-1">
-          Maintain verified commercial particulars, legal tax configuration, and staff billing discount controls.
+          Configure company identity, GST registration fields, and staff discount approval thresholds.
         </p>
       </div>
 

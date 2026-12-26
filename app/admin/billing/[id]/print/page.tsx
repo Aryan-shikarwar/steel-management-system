@@ -26,7 +26,7 @@ import {
 import { getInvoicePayments, PaymentRecord } from "@/lib/actions/payments";
 import { getBusinessSettings, BusinessSettingsData } from "@/lib/actions/settings";
 import { dispatchWhatsAppInvoice } from "@/lib/actions/whatsapp";
-import { InternalDispatchItem } from "@/lib/inventory/allocation";
+import type { InternalDispatchItem } from "@/lib/inventory/allocation";
 
 export default function InvoicePrintPage() {
   const params = useParams();
@@ -235,7 +235,7 @@ export default function InvoicePrintPage() {
       {/* Printable Sheet: Either Customer Tax Invoice or Internal Warehouse Dispatch Advice */}
       {viewMode === "internal_dispatch_slip" ? (
         /* Internal Warehouse Dispatch Slip (Staff View) */
-        <div className="max-w-4xl mx-auto bg-white border border-slate-300 shadow-md p-8 sm:p-10 rounded-sm print:shadow-none print:border-none print:p-0 font-sans space-y-6">
+        <div className="max-w-4xl mx-auto bg-paper border border-concrete p-8 sm:p-10 rounded-sm print:border-none print:p-0 font-sans space-y-6">
           <div className="border-b-2 border-amber-700 pb-4 flex flex-col sm:flex-row justify-between items-start gap-4">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-widest text-amber-800 block">
@@ -363,7 +363,7 @@ export default function InvoicePrintPage() {
         </div>
       ) : (
         /* Printable Customer Tax Invoice (Clean Customer Document) */
-        <div className="max-w-4xl mx-auto bg-white border border-slate-300 shadow-md p-8 sm:p-10 rounded-sm print:shadow-none print:border-none print:p-0">
+        <div className="max-w-4xl mx-auto bg-paper border border-concrete p-8 sm:p-10 rounded-sm print:border-none print:p-0">
           {/* Header */}
           <div className="border-b-2 border-steel-navy pb-4">
             <div className="flex justify-between items-start gap-4">
