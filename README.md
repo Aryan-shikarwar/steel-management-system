@@ -1,4 +1,4 @@
-# ForgeFlow ERP — Steel Distribution Management
+# SteelCore ERP (ForgeFlow) — Steel Distribution Management
 
 ForgeFlow is a web-based ERP project for steel and hardware distributors. It is designed around the work involved in maintaining product and warehouse stock, purchasing from suppliers, preparing quotations, issuing invoices, and recording customer payments.
 
