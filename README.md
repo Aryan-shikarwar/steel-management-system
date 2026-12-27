@@ -90,6 +90,14 @@ npm run dev
 
 Open [http://localhost:3000](http://localhost:3000). The public catalogue is available from the root navigation; administrative routes require the appropriate authenticated role.
 
+## Deployment and verification status
+
+The deployed site is a demonstration of the product workflows, not a statement that a live steel distributor can safely run production transactions on the current deployment.
+
+The repository's dated independent release and security reviews (December 25–26, 2026) recorded unresolved schema/runtime alignment, migration-safety, atomic transaction integration, and production deployment-verification issues. The project should **not be treated as production-ready** until those findings are re-checked and closed against a staging Supabase database, the deployed Vercel build, and verified backup/restore procedures.
+
+The audit reports in the repository are historical snapshots. Use the latest source, migrations, and staging verification results when assessing current readiness; a report or local test pass is not a substitute for a live database and deployment check.
+
 ## Checks
 
 The repository includes scripts for static checks, application tests, database tests, and browser tests:
@@ -118,4 +126,4 @@ A successful local build does not by itself confirm that production database mig
 
 ## License
 
-See the repository's license file for the applicable terms.
+A license file is not currently included in this repository. Confirm the rights to the inherited source code and assets before redistribution, and add the applicable license and third-party notices when those rights are established.
