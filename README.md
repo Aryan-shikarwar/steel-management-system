@@ -1,63 +1,121 @@
-# ForgeFlow ERP — Steel Distribution & Operations Platform
+# ForgeFlow ERP — Steel Distribution Management
 
-**ForgeFlow ERP** is a full-stack steel trading, inventory ledger, and multi-warehouse distribution platform built with **Next.js 14 (App Router)**, **TypeScript**, **Tailwind CSS**, **Supabase PostgreSQL**, and **Supabase Auth / Storage**.
+ForgeFlow is a web-based ERP project for steel and hardware distributors. It is designed around the work involved in maintaining product and warehouse stock, purchasing from suppliers, preparing quotations, issuing invoices, and recording customer payments.
 
-Designed to support steel and hardware distribution businesses—from counter retail sales and contractor fabricators to multi-warehouse bulk project consignments.
+**Live application:** [steelcore-erp-two.vercel.app](https://steelcore-erp-two.vercel.app/)
 
----
+## What the system covers
 
-## Core Architecture & Modules
+### Product catalogue
 
-### 1. Public Storefront & Product Catalog
-- **Dynamic Product Directory (`/products`, `/products/[slug]`):** Filterable catalog across structural steel sections (CR/HR hollow pipes, MS angles, ISMC channels, flats, round/square/hex bars, and sheets) with technical specifications.
-- **Quotation Request Portal:** Public enquiry modal with optional customer expected price per unit (`expected_price_per_unit`) and direct WhatsApp commercial routing.
+- Public product listings and individual product pages.
+- Product categories and variants for common steel and hardware items.
+- Technical and commercial product information.
+- Customer quotation enquiries, including expected-price details.
 
-### 2. Multi-Warehouse Inventory & Immutable Stock Ledger (`/admin/inventory`)
-- **Append-Only Stock Ledger (`stock_movements`):** Every inward purchase receipt, opening stock entry, manual adjustment, sales deduction, and cancellation return is recorded as an immutable signed ledger entry.
-- **Automatic Multi-Warehouse Allocation (`lib/inventory/allocation.ts`):**
-  - Eliminates manual warehouse selection during normal billing.
-  - Prioritizes single-warehouse fulfillment when possible to minimize split dispatches; deterministically splits across active warehouses when needed.
-  - Reserves stock on `draft` invoices without mutating physical stock (`invoice_item_allocations`), deducts inventory once on finalization (`issued`) with idempotency protection, and reverses allocations cleanly upon cancellation.
-  - Supports authorized manual warehouse overrides validated against real-time available stock.
-- **Product, Variant & Category Management (`/admin/inventory/products`):** Multi-variant SKUs across pieces, kilograms, metres, bundles, and metric tonnes with Supabase Storage image handling.
-- **Procurement & Supplier Resolution (`/admin/inventory/purchases/new`, `/admin/suppliers`):** Search/create suppliers with GSTIN validation and atomic purchase receipt posting.
+### Inventory and warehouses
 
-### 3. Billing, Price Negotiation & Payments (`/admin/billing`, `/admin/billing/payments`)
-- **Line-Item & Invoice-Level Negotiation:** Track standard price, customer expected price, counter-offer, final agreed rate, and invoice-level discounts with automatic GST recalculation (CGST/SGST intra-state or IGST inter-state).
-- **Partial Payments & Overdue Tracking:** Record multi-installment settlements (Cash, UPI, Bank Transfer, Cheque), automatically compute outstanding balances, and flag invoices overdue past 30 days.
-- **Dual Print Documents (`/admin/billing/[id]/print`):** Switch seamlessly between clean **Customer Tax Invoices** and **Internal Warehouse Dispatch Slips** showing yard-wise loading breakdowns.
-- **Meta WhatsApp Cloud API Integration (`lib/whatsapp/client.ts`):** Server-side dispatch of approved `invoice_generated` and `payment_reminder` transactional templates with delivery audit logs.
+- Product and variant management.
+- Stock movement history for receipts, adjustments, sales, and returns.
+- Multiple warehouse support.
+- Stock allocation for invoice fulfilment, including split allocation when one warehouse cannot fulfil the full quantity.
+- Draft invoice reservations and stock updates during invoice finalisation.
 
-### 4. Storage Governance & Encrypted Disaster Recovery (`/admin/storage`, `/api/cron/backup`)
-- **Usage Monitoring & Safe File Cleanup:** Separate PostgreSQL and Supabase Storage usage tracking with threshold alerts and server-verified cleanup of unreferenced assets while strictly preserving finalized invoices and accounting records.
-- **Automated AES-256-GCM Backups (`lib/backup/`):** Scheduled backup pipeline compressing and encrypting core relational tables and storage manifests with SHA-256 integrity verification and Cloudflare R2 target support.
+### Purchasing and suppliers
 
----
+- Supplier records and supplier lookup.
+- Purchase entry and goods receipt workflows.
+- GSTIN-aware supplier information.
+- Inventory updates associated with purchase receipts.
 
-## Tech Stack
+### Billing and payments
 
-- **Frontend:** Next.js 14 (App Router), React 18, TypeScript, Tailwind CSS, Lucide Icons
-- **Backend & Database:** Next.js Server Actions, Supabase PostgreSQL, Row Level Security (RLS), Supabase Auth & Storage
-- **Security & Integrity:** Server-side role authorization, append-only inventory movements, idempotent invoice finalization, and encrypted backup envelopes (`AES-256-GCM` + `SHA-256`)
+- Invoice creation and finalisation.
+- Negotiated line-item pricing and discounts.
+- GST calculation for applicable intra-state and inter-state transactions.
+- Partial payment recording and outstanding-balance tracking.
+- Customer tax invoices and warehouse dispatch documents.
 
----
+### Operations and maintenance
 
-## Local Setup
+- Customer and administrative workflows.
+- Storage usage and asset-cleanup tooling.
+- Scheduled backup support, including encrypted backup data and Cloudflare R2 integration.
+- WhatsApp Cloud API support for configured invoice and payment notifications.
 
-1. **Install dependencies:**
-   ```bash
-   npm install
-   ```
+## Stack
 
-2. **Configure environment variables:**
-   Copy `.env.example` to `.env.local` and supply your Supabase project keys (plus optional WhatsApp Cloud API and Cloudflare R2 backup credentials).
+- **Application:** Next.js 14 App Router, React 18, TypeScript
+- **UI:** Tailwind CSS and Lucide icons
+- **Backend:** Next.js Server Actions
+- **Database and authentication:** Supabase PostgreSQL, Supabase Auth, and Row Level Security
+- **File storage:** Supabase Storage
+- **Backup target:** Cloudflare R2 (when configured)
 
-3. **Apply SQL migrations:**
-   Run the sequential migrations in `supabase/migrations/` (`001` through `012`) in your Supabase PostgreSQL instance.
+## Run locally
 
-4. **Start the development server:**
-   ```bash
-   npm run dev
-   ```
-   Open [http://localhost:3000](http://localhost:3000) for the public storefront or [http://localhost:3000/admin](http://localhost:3000/admin) for the ERP dashboard.
+### Requirements
 
+- Node.js compatible with the installed Next.js version
+- npm
+- A Supabase project for database-backed workflows
+
+### Install dependencies
+
+```bash
+git clone https://github.com/Aryan-shikarwar/steel-management-system.git
+cd steel-management-system
+npm install
+```
+
+### Configure the environment
+
+Copy the example file:
+
+```bash
+cp .env.example .env.local
+```
+
+Fill in the Supabase values and any optional integration credentials required for the features you want to run. Use the variable names documented in the example file. Keep real credentials out of Git.
+
+### Apply database migrations
+
+Apply the SQL files in supabase/migrations/ to your Supabase project in their intended order. Review the migration notes and verify the target database before applying changes to a production environment.
+
+### Start the application
+
+```bash
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). The public catalogue is available from the root navigation; administrative routes require the appropriate authenticated role.
+
+## Checks
+
+The repository includes scripts for static checks, application tests, database tests, and browser tests:
+
+```bash
+npm run lint
+npm run typecheck
+npm test
+npm run build
+```
+
+Where the required local services and credentials are available, the database and browser suites can also be run:
+
+```bash
+npm run test:db
+npm run test:e2e
+```
+
+A successful local build does not by itself confirm that production database migrations, authentication policies, scheduled jobs, or third-party integrations are configured correctly.
+
+## Repository notes
+
+- SQL migrations are in [supabase/migrations/](./supabase/migrations/).
+- Automated tests are in [tests/](./tests/).
+- The example environment file is [.env.example](./.env.example).
+
+## License
+
+See the repository's license file for the applicable terms.
