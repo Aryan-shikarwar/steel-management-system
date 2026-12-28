@@ -7,7 +7,7 @@
     "dev:network": "next dev -H 0.0.0.0",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/unit/*.test.ts tests/integration/*.test.ts tests/security/*.test.ts tests/integrity/*.test.ts tests/e2e/*.test.ts tests/advanced/*.test.ts tests/portal/*.test.ts tests/operations/*.test.ts",
     "test:db": "bash supabase/tests/run_db_tests.sh",
