@@ -1,106 +1,66 @@
-# SteelCore ERP (ForgeFlow) — Steel Distribution Management
+# ForgeFlow — Steel & Hardware Distribution ERP
 
-ForgeFlow is a web-based ERP project for steel and hardware distributors. It is designed around the work involved in maintaining product and warehouse stock, purchasing from suppliers, preparing quotations, issuing invoices, and recording customer payments.
+ForgeFlow is a full-stack ERP application for steel and hardware distributors. It brings product catalogues, warehouse inventory, purchasing, supplier records, quotations, invoicing, payments, and operational reporting into one workflow.
 
-**Live application:** [steelcore-erp-two.vercel.app](https://steelcore-erp-two.vercel.app/)
+**Live demonstration:** [ForgeFlow demo](https://steelcore-erp-two.vercel.app/)  
+**Source code:** [Aryan-shikarwar/steel-management-system](https://github.com/Aryan-shikarwar/steel-management-system)
 
-## What the system covers
+> **Demonstration status:** The deployed site is a product demonstration, not a verified production ERP. Do not use it for real customer records, inventory accounting, or payments until the production-readiness gates below have been completed.
 
-### Product catalogue
+## Product workflows
 
-- Public product listings and individual product pages.
-- Product categories and variants for common steel and hardware items.
-- Technical and commercial product information.
-- Customer quotation enquiries, including expected-price details.
-
-### Inventory and warehouses
-
-- Product and variant management.
+### Catalogue and inventory
+- Product, category, SKU, and variant management.
+- Multiple warehouse/location support.
 - Stock movement history for receipts, adjustments, sales, and returns.
-- Multiple warehouse support.
-- Stock allocation for invoice fulfilment, including split allocation when one warehouse cannot fulfil the full quantity.
-- Draft invoice reservations and stock updates during invoice finalisation.
+- Stock allocation for invoice fulfilment, including split allocation across warehouses.
 
 ### Purchasing and suppliers
-
 - Supplier records and supplier lookup.
-- Purchase entry and goods receipt workflows.
-- GSTIN-aware supplier information.
+- Purchase entry and goods-receipt workflows.
 - Inventory updates associated with purchase receipts.
 
-### Billing and payments
-
-- Invoice creation and finalisation.
-- Negotiated line-item pricing and discounts.
-- GST calculation for applicable intra-state and inter-state transactions.
+### Quotations, billing, and payments
+- Customer quotation enquiries.
+- Invoice drafting and finalisation.
+- Negotiated line-item pricing, discounts, and GST calculations.
 - Partial payment recording and outstanding-balance tracking.
-- Customer tax invoices and warehouse dispatch documents.
+- Printable customer tax invoices and dispatch documents.
 
-### Operations and maintenance
+### Operations
+- Administrative and customer workflows.
+- Storage and asset-cleanup tools.
+- Scheduled backup support, including encrypted archives and optional Cloudflare R2 storage.
+- Optional WhatsApp Cloud API notifications.
 
-- Customer and administrative workflows.
-- Storage usage and asset-cleanup tooling.
-- Scheduled backup support, including encrypted backup data and Cloudflare R2 integration.
-- WhatsApp Cloud API support for configured invoice and payment notifications.
+## Technology
 
-## Stack
-
-- **Application:** Next.js 14 App Router, React 18, TypeScript
+- **Application:** Next.js App Router, React, TypeScript
 - **UI:** Tailwind CSS and Lucide icons
-- **Backend:** Next.js Server Actions
+- **Server:** Next.js Server Actions
 - **Database and authentication:** Supabase PostgreSQL, Supabase Auth, and Row Level Security
 - **File storage:** Supabase Storage
-- **Backup target:** Cloudflare R2 (when configured)
+- **Backup target:** Cloudflare R2 when configured
 
-## Run locally
+Installed versions and scripts are defined in `package.json` and `package-lock.json`.
 
-### Requirements
+## Local development
 
-- Node.js compatible with the installed Next.js version
-- npm
-- A Supabase project for database-backed workflows
-
-### Install dependencies
+Requirements: Node.js and npm.
 
 ```bash
 git clone https://github.com/Aryan-shikarwar/steel-management-system.git
 cd steel-management-system
-npm install
-```
-
-### Configure the environment
-
-Copy the example file:
-
-```bash
+npm ci
 cp .env.example .env.local
-```
-
-Fill in the Supabase values and any optional integration credentials required for the features you want to run. Use the variable names documented in the example file. Keep real credentials out of Git.
-
-### Apply database migrations
-
-Apply the SQL files in supabase/migrations/ to your Supabase project in their intended order. Review the migration notes and verify the target database before applying changes to a production environment.
-
-### Start the application
-
-```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). The public catalogue is available from the root navigation; administrative routes require the appropriate authenticated role.
+Configure the public Supabase URL and anonymous key in `.env.local`. Keep service-role keys, cron credentials, backup encryption keys, R2 credentials, and messaging tokens in server-side secret storage only. Never place them in a `NEXT_PUBLIC_` variable or commit them.
 
-## Deployment and verification status
+Apply SQL migrations only after reviewing their order and confirming the target Supabase project. Test schema changes against a disposable staging project before any production database.
 
-The deployed site is a demonstration of the product workflows, not a statement that a live steel distributor can safely run production transactions on the current deployment.
-
-The repository's dated independent release and security reviews (December 25–26, 2026) recorded unresolved schema/runtime alignment, migration-safety, atomic transaction integration, and production deployment-verification issues. The project should **not be treated as production-ready** until those findings are re-checked and closed against a staging Supabase database, the deployed Vercel build, and verified backup/restore procedures.
-
-The audit reports in the repository are historical snapshots. Use the latest source, migrations, and staging verification results when assessing current readiness; a report or local test pass is not a substitute for a live database and deployment check.
-
-## Checks
-
-The repository includes scripts for static checks, application tests, database tests, and browser tests:
+## Engineering checks
 
 ```bash
 npm run lint
@@ -109,21 +69,37 @@ npm test
 npm run build
 ```
 
-Where the required local services and credentials are available, the database and browser suites can also be run:
+Database and browser suites, where configured:
 
 ```bash
 npm run test:db
 npm run test:e2e
 ```
 
-A successful local build does not by itself confirm that production database migrations, authentication policies, scheduled jobs, or third-party integrations are configured correctly.
+A successful static build does not establish that Supabase RLS, server-action authorization, concurrent inventory updates, financial reconciliation, scheduled jobs, or backup restoration are correct in a deployed environment.
 
-## Repository notes
+## Security and production-readiness
 
-- SQL migrations are in [supabase/migrations/](./supabase/migrations/).
-- Automated tests are in [tests/](./tests/).
-- The example environment file is [.env.example](./.env.example).
+The repository contains historical security and release audit reports. They are point-in-time records, not proof of the current state. Some previously reported controls are now present in the source (including fail-closed middleware on protected routes, fail-closed cron backup authentication, required backup encryption configuration, normalized auth callback redirects, POST-only signout, and baseline HTTP security headers).
 
-## License
+The remaining production gate is broader than those individual fixes. Before treating ForgeFlow as production-ready, complete and record all of the following against the current commit:
 
-A license file is not currently included in this repository. Confirm the rights to the inherited source code and assets before redistribution, and add the applicable license and third-party notices when those rights are established.
+1. Review every Server Action and privileged Supabase client use. Require an active server-derived staff session and role permission for every sensitive read/write; do not bypass RLS after an authorization or query error.
+2. Apply every migration from a clean staging database and run pgTAP/RLS tests for anonymous, unauthenticated, inactive, and each staff role.
+3. Verify invoice finalisation, cancellation, payment posting, stock allocation, and stock movement under concurrent transactions with rollback and reconciliation checks.
+4. Verify cron-secret configuration, encrypted backup creation, remote storage, and a successful restore drill. Preserve encryption-key continuity for existing archives.
+5. Run lint, TypeScript, unit/integration, database, browser, and production build checks on the exact release commit.
+6. Deploy to staging, run authenticated and unauthenticated route probes, inspect response headers and logs, and approve the release only after all gates pass.
+
+Until those results are recorded, describe ForgeFlow as a substantial ERP project and deployed demonstration—not as a production-verified financial or inventory system.
+
+## Repository structure
+
+- `supabase/migrations/` — ordered database migrations.
+- `tests/` — unit, integration, security, integrity, and browser tests.
+- `docs/` and `STEELCORE_*_REPORT.md` — design, audit, and verification notes.
+- `.env.example` — environment variable names and configuration guidance.
+
+## Licensing
+
+No repository-level license is currently declared. Confirm the redistribution rights for inherited source code and third-party assets before adding a license or redistributing the project. Preserve applicable upstream notices.
