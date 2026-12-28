@@ -1,7 +1,7 @@
 # SteelCore ERP — Security Audit Findings
 
 **Audit Date:** 2026-12-25 (Strictly Read-Only)  
-**Source HEAD:** `main` @ `6d9f5fa`  
+**Source HEAD at time of audit:** `main` @ `6d9f5fa` (historical snapshot; not a current-state assertion)  
 **Live Target:** `https://steelcore-erp-two.vercel.app`
 
 > Findings strictly separate **Verified Bugs/Vulnerabilities** (code- or live-proven) from **Potential Risks** (conditional / require runtime verification).
